@@ -1,0 +1,191 @@
+"""Tests of recording events and of the timeline rules."""
+
+from datetime import timedelta
+
+import pytest
+
+from cra_clock.case import EVENTS_FILE, CaseError, load_case, record_event
+from cra_clock.models import DecisionEvent, Report
+
+
+def _filed(report, at):
+    """Return the fields of a ``filed`` event."""
+    return {"type": "filed", "report": report, "at": at}
+
+
+def _rejected(folder, event, now, message):
+    """Check that the event is rejected and nothing is written."""
+    before = (folder.path / EVENTS_FILE).read_bytes()
+    count = len(folder.events)
+    with pytest.raises(CaseError, match=message):
+        record_event(folder, event, now)
+    assert (folder.path / EVENTS_FILE).read_bytes() == before
+    assert len(folder.events) == count
+
+
+def test_a_full_timeline_is_recorded_in_order(vulnerability, now):
+    """Each event gets the next seq and ``now``; the file reads back."""
+    events = [
+        {"type": "decision", "reported": True, "rationale": "Exploited."},
+        _filed("early_warning", now),
+        {"type": "fix_available", "at": now - timedelta(hours=1)},
+        _filed("notification", now),
+        _filed("final_report", now),
+    ]
+    for seq, fields in enumerate(events, start=2):
+        event = record_event(vulnerability, {"at": now} | fields, now)
+        assert (event.seq, event.recorded_at) == (seq, now)
+    assert isinstance(vulnerability.events[1], DecisionEvent)
+    assert load_case(vulnerability.path) == vulnerability
+    lines = (vulnerability.path / EVENTS_FILE).read_text().splitlines()
+    assert len(lines) == len(events) + 1
+
+
+def test_unicode_line_separators_stay_inside_their_line(vulnerability, now):
+    """U+2028 in a rationale is text, not a line break."""
+    rationale = "Exploited\N{LINE SEPARATOR}in the wild."
+    record_event(
+        vulnerability,
+        {
+            "type": "decision",
+            "reported": True,
+            "rationale": rationale,
+            "at": now,
+        },
+        now,
+    )
+    assert load_case(vulnerability.path).events[1].rationale == rationale
+
+
+@pytest.mark.parametrize("offset", [timedelta(0), timedelta(seconds=-1)])
+def test_at_may_be_now_or_earlier(vulnerability, now, offset):
+    """A fact is recorded when or after it happens."""
+    record_event(vulnerability, _filed("early_warning", now + offset), now)
+
+
+def test_at_after_now_is_rejected(vulnerability, now):
+    """A fact cannot be recorded a second before it happens."""
+    later = now + timedelta(seconds=1)
+    _rejected(
+        vulnerability, _filed("early_warning", later), now, "recorded_at"
+    )
+
+
+@pytest.mark.parametrize("key", ["seq", "recorded_at"])
+def test_seq_and_recorded_at_are_set_by_cra_clock(vulnerability, now, key):
+    """The caller cannot choose the position or the recording time."""
+    event = _filed("early_warning", now) | {key: 9}
+    _rejected(vulnerability, event, now, "set by cra-clock")
+
+
+def test_a_case_is_opened_only_once(vulnerability, now):
+    """``opened`` comes from ``open_case``, never from ``record_event``."""
+    _rejected(
+        vulnerability,
+        {"type": "opened", "at": now},
+        now,
+        "a case is opened only once",
+    )
+
+
+def test_fix_available_is_rejected_on_an_incident(incident, now):
+    """Only vulnerability cases have a fix to record."""
+    _rejected(
+        incident,
+        {"type": "fix_available", "at": now},
+        now,
+        "only on vulnerability cases",
+    )
+
+
+@pytest.mark.parametrize(
+    ("filed", "report", "message"),
+    [
+        ([], "notification", "notification cannot be filed before early"),
+        (["early_warning"], "final_report", "final_report cannot be filed"),
+    ],
+)
+def test_reports_are_filed_in_the_srp_order(
+    incident, now, filed, report, message
+):
+    """The notification needs an early warning, the final report both."""
+    for earlier in filed:
+        record_event(incident, _filed(earlier, now), now)
+    _rejected(incident, _filed(report, now), now, message)
+
+
+def test_a_retracted_filing_does_not_count(incident, now):
+    """After its early warning is retracted, the notification waits."""
+    record_event(incident, _filed("early_warning", now), now)
+    record_event(
+        incident, {"type": "retracted", "retracts": 2, "at": now}, now
+    )
+    _rejected(incident, _filed("notification", now), now, "cannot be filed")
+    record_event(incident, _filed("early_warning", now), now)
+    assert record_event(incident, _filed("notification", now), now).report is (
+        Report.NOTIFICATION
+    )
+
+
+@pytest.mark.parametrize(
+    ("retracts", "message"),
+    [
+        (1, "opened events cannot be retracted"),
+        (3, "retracted events cannot be retracted"),
+        (2, "event 2 is already retracted"),
+        (4, "retracts must be the seq of an earlier event"),
+    ],
+)
+def test_retractions_follow_the_rule(incident, now, retracts, message):
+    """Neither opened nor retracted lines, nor twice the same event."""
+    record_event(incident, _filed("early_warning", now), now)
+    record_event(
+        incident, {"type": "retracted", "retracts": 2, "at": now}, now
+    )
+    event = {"type": "retracted", "retracts": retracts, "at": now}
+    _rejected(incident, event, now, message)
+
+
+def test_a_retraction_of_a_missing_event_is_reported_on_load(incident, now):
+    """A hand-made line cancelling an unreadable event is a problem."""
+    with (incident.path / EVENTS_FILE).open("a") as events:
+        events.write("{}\n")
+        events.write(
+            '{"seq":3,"type":"retracted","at":"2026-11-23T14:00:00Z",'
+            '"recorded_at":"2026-11-23T14:00:00Z","retracts":2}\n'
+        )
+    with pytest.raises(CaseError) as error:
+        load_case(incident.path)
+    assert [(p.line, p.message) for p in error.value.problems][-1] == (
+        3,
+        "no event 2 to retract",
+    )
+
+
+def _line(seq, kind, **fields):
+    """Return one hand-made event line."""
+    stamp = '"at":"2026-11-23T14:00:00Z","recorded_at":"2026-11-23T14:00:00Z"'
+    extra = "".join(f',"{key}":"{value}"' for key, value in fields.items())
+    return f'{{"seq":{seq},"type":"{kind}",{stamp}{extra}}}\n'
+
+
+@pytest.mark.parametrize(
+    ("lines", "problem"),
+    [
+        (
+            [_line(1, "opened"), _line(2, "filed", report="notification")],
+            (2, "notification cannot be filed before early_warning"),
+        ),
+        ([_line(1, "fix_available")], (1, "the first event must be opened")),
+        (
+            [_line(1, "opened"), _line(2, "opened")],
+            (2, "a case is opened only once"),
+        ),
+    ],
+)
+def test_the_rules_are_replayed_on_load(incident, lines, problem):
+    """A hand-edited timeline breaking a rule is reported at its line."""
+    (incident.path / EVENTS_FILE).write_text("".join(lines))
+    with pytest.raises(CaseError) as error:
+        load_case(incident.path)
+    assert [(p.line, p.message) for p in error.value.problems] == [problem]

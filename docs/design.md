@@ -95,9 +95,11 @@ One JSON object per line, appended in order, never rewritten:
 Rules:
 
 - A wrong event is never edited: a `retracted` event cancels it, and the correct one is appended. Retracted events stay in the file and in exports.
+- The first line is the case's only `opened` event, written by `open`; `seq` is the line number.
+- A `retracted` event cancels one earlier event that is neither `opened` nor `retracted` and is not already retracted. A retraction is final: to undo it, append the correct event again.
 - For each fact (`decision`, `fix_available`, `filed` per report), the latest event that is not retracted wins.
 - `fix_available` is accepted only on `vulnerability` cases.
-- Filing follows the SRP's order: `filed` for the notification requires a filed early warning, and for the final report a filed notification. A `filed` event out of order is rejected.
+- Filing follows the SRP's order: `filed` for the notification requires a filed early warning, and for the final report a filed notification. A `filed` event out of order is rejected; the order is checked when the `filed` event is appended, not again after a later retraction.
 - `at` may be earlier than `recorded_at` (facts recorded after the fact), never later than `recorded_at`.
 - v0.2 adds `prev_sha256` to every line (§7); v0.1 files stay valid, as the hash chain starts at the first hashed line.
 
@@ -232,7 +234,8 @@ Cases with an `overdue` deadline first, then by the `due_at` of their `next` dea
   - `cra-clock draft CASE early-warning|notification|final-report [--format table|json]`: writes the draft to `reports/` and shows it, missing fields first.
   - `cra-clock validate [CASE]`: checks case files and event logs against the contract, reporting every error with its file, line and field. Lines in `case.yaml` come from the positions PyYAML records while parsing with the safe loader.
   - `cra-clock csirt [CASE | --member-state CODE] [--format table|json]`: the coordinating CSIRT.
-- Library entry points (re-exported by `cra_clock`): `load_case(path) -> Case`, `open_case(root, ..., now) -> Case`, `record_event(case, event, now) -> Event`, `compute_status(case, now) -> CaseStatus`, `build_draft(case, report, now) -> ReportDraft`, `find_csirt(member_state) -> Csirt`.
+- Library entry points (re-exported by `cra_clock`): `load_case(path) -> CaseFolder`, `open_case(root, kind, title, aware_at, now, vulnerabilities) -> CaseFolder`, `record_event(folder, event, now) -> Event`, `compute_status(folder, now) -> CaseStatus`, `build_draft(folder, report, now) -> ReportDraft`, `find_csirt(member_state) -> Csirt`.
+- A `CaseFolder` is a loaded case: its `path`, its `case` (the `Case` model of `case.yaml`) and its `events` (the lines of `events.jsonl`, in order). `record_event` takes the new event's fields as a mapping without `seq` and `recorded_at`, which it sets. `load_case` reports every problem of the folder at once, with its file, line and field.
 - `now` is the time of the `opened` event for `open_case` and the `recorded_at` of the new line for `record_event`: the library never reads the clock, the CLI passes the current time.
 - Generated JSON Schemas for the case file, an event line, the Report draft and the Status document under `schemas/`.
 - Repo hygiene: Apache-2.0 `LICENSE`, `license = "Apache-2.0"` in `pyproject.toml`, `SECURITY.md`, CI (tests, ruff, import-linter, schema drift).

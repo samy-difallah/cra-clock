@@ -5,11 +5,17 @@ assembles them into the app.
 """
 
 from importlib.metadata import version
+from pathlib import Path
 from typing import Annotated
 
 import typer
 
+from cra_clock.cli.open import open_command
+from cra_clock.cli.record import record_app
+from cra_clock.cli.validate import validate_command
+
 DISTRIBUTION = "cra-clock"
+DEFAULT_ROOT = Path("cases")
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -28,8 +34,17 @@ def print_version(value: bool) -> None:
         raise typer.Exit
 
 
-@app.callback()
+@app.callback(
+    help="Track CRA Article 14 reporting cases: deadlines, drafts, evidence."
+)
 def main(
+    ctx: typer.Context,
+    root: Annotated[
+        Path,
+        typer.Option(
+            metavar="DIR", help="The folder holding every case folder."
+        ),
+    ] = DEFAULT_ROOT,
     _version: Annotated[
         bool,
         typer.Option(
@@ -41,4 +56,20 @@ def main(
         ),
     ] = False,
 ) -> None:
-    """Track CRA Article 14 reporting cases: deadlines, drafts, evidence."""
+    """Track CRA Article 14 reporting cases: deadlines, drafts, evidence.
+
+    Args:
+        ctx: The context; gets ``--root`` for the commands.
+        root: The folder holding every case folder.
+    """
+    ctx.obj = root
+
+
+app.command("open", help="Open a case: write its case.yaml and print its ID.")(
+    open_command
+)
+app.add_typer(record_app, name="record")
+app.command(
+    "validate",
+    help="Check case files and timelines; print each problem found.",
+)(validate_command)

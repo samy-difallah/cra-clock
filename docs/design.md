@@ -28,7 +28,7 @@ General rules:
 
 - Every top-level document carries `schema_version` (semver, starting `0.1.0`); its major version must match cra-clock's.
 - Input is strict: a case file is evidence, so an unknown field, a wrong type or a value over its SRP limit is an error, never ignored or truncated.
-- **Absent field = not provided yet.** There is no `null` in the contract: an empty value is a missing value.
+- **Absent field = not provided yet.** There is no `null` in the contract: an empty value (a blank YAML value or an empty string) is a missing value.
 - Timestamps: RFC 3339, timezone required, stored and output in UTC. A naive timestamp is rejected. Vulnerability IDs: uppercase. Member States: ISO 3166-1 alpha-2 codes (`GR` for Greece, not the EU's `EL`).
 - YAML is read with a safe loader only. Events are appended one complete line per write, flushed and synced; every other file is written to a temporary file in the same directory, then renamed. A last line that does not parse (interrupted write) is an error reported by `validate`, never silently dropped.
 
@@ -65,11 +65,13 @@ Case ID: `<year>-<seq>`, where `year` is the UTC year of `aware_at` and `seq` th
 | `vulnerabilities` | list[str] | v19 / v20 | `vulnerability` cases only; CVE and EUVD IDs, sorted, deduplicated |
 | `details` | Details | see SRP field reference | the narrative fields of the reports |
 
+Required: `schema_version`, `id`, `kind`, `title` and `aware_at`, all set by `open`. Every other field is optional: a required SRP field without a value shows in the draft's `missing`. Inside an object that is given, `source.type`, `establishment.basis` with `establishment.member_state`, and `product.name` with `product.version` are required.
+
 Source: `type` (`scanner`, `advisory`, `researcher`, `manual`) and an optional free `reference`.
 
 Manufacturer: `name` and `establishment`, the Article 14(7) inputs: `basis` (`main_establishment`, `authorised_representative`, `importer`, `distributor`, `most_users`) and `member_state`. See §6.
 
-Product: `name` (≤ 255), `version` (≤ 255, a version, build or range), and optional `additional_information` (≤ 255), `type` (`default`, `important`, `critical`), `class` (`I`, `II`; only when `type` is `important`), `category`, `end_of_support` (bool), `components` (list of names, each ≤ 255).
+Product: `name` (≤ 255), `version` (≤ 255, a version, build or range), and optional `additional_information` (≤ 255), `type` (`default`, `important`, `critical`), `class` (`I`, `II`; only when `type` is `important`), `category` (free text ≤ 255; the glossary sets no limit), `end_of_support` (bool), `components` (list of names, each ≤ 255).
 
 Details: one optional key per narrative field of the SRP field reference below, named in snake case after the SRP field (`general_information`, `user_measures`…).
 
@@ -101,11 +103,11 @@ Rules:
 
 ### Report draft (output)
 
-`reports/<report>.json`: `schema_version`, `case_id`, `report` (`early_warning`, `notification`, `final_report`), `kind`, `generated_at`, `cra_clock_version`, `srp_glossary_version`, `fields` (list, in SRP order, of `{srp_id, name, requirement, value}`, every field of that stage and kind, `value` absent when not provided), `missing` (SRP IDs of the required fields without a value, in SRP order). A draft with an empty `missing` is complete.
+`reports/<report>.json`: `schema_version`, `case_id`, `report` (`early_warning`, `notification`, `final_report`), `kind`, `generated_at`, `cra_clock_version`, `srp_glossary_version`, `fields` (list, in SRP order, of `{srp_id, name, requirement, value}`, `requirement` being `required`, `optional`, `required_if_available` or `copied`, every field of that stage and kind, `value` absent when not provided), `missing` (SRP IDs of the required fields without a value, in SRP order). A draft with an empty `missing` is complete.
 
 ### Status (output)
 
-Per case: `case_id`, `kind`, `title`, `aware_at`, `decision` (`reported`, `not_reported` or absent), `deadlines` (one per report, §4: `rule_id`, `report`, `trigger`, `trigger_at` (absent when waiting), `due_at` (absent when waiting), `state`, `remaining_seconds` (negative when overdue; absent when waiting or filed), `filed_at`, `missing`), `next` (the `rule_id` of the first open deadline, absent when none), `flags`.
+Per case: `case_id`, `kind`, `title`, `aware_at`, `decision` (`reported`, `not_reported` or absent), `deadlines` (one per report, §4: `rule_id`, `report`, `trigger` (`aware_at`, `fix_available` or `notification_filed`), `trigger_at` (absent when waiting), `due_at` (absent when waiting), `state`, `remaining_seconds` (negative when overdue; absent when waiting or filed), `filed_at`, `missing`), `next` (the `rule_id` of the first open deadline, absent when none), `flags`.
 
 Status document: `schema_version`, `generated_at` (the `now` used), `cra_clock_version`, `cases` (sorted, §4).
 

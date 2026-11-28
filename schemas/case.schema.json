@@ -1,0 +1,326 @@
+{
+  "$defs": {
+    "Details": {
+      "additionalProperties": false,
+      "description": "The narrative fields of the reports, named after the SRP fields.",
+      "properties": {
+        "measure_expected_shortly": {
+          "title": "Measure Expected Shortly",
+          "type": "boolean"
+        },
+        "user_action": {
+          "maxLength": 4000,
+          "title": "User Action",
+          "type": "string"
+        },
+        "sensitivity": {
+          "maxLength": 255,
+          "title": "Sensitivity",
+          "type": "string"
+        },
+        "measures_taken": {
+          "maxLength": 2000,
+          "title": "Measures Taken",
+          "type": "string"
+        },
+        "user_measures": {
+          "maxLength": 4000,
+          "title": "User Measures",
+          "type": "string"
+        },
+        "attack_vector": {
+          "maxLength": 255,
+          "title": "Attack Vector",
+          "type": "string"
+        },
+        "ar_note": {
+          "title": "Ar Note",
+          "type": "string"
+        },
+        "general_information": {
+          "maxLength": 4000,
+          "title": "General Information",
+          "type": "string"
+        },
+        "update_details": {
+          "maxLength": 2000,
+          "title": "Update Details",
+          "type": "string"
+        },
+        "severity": {
+          "maxLength": 4000,
+          "title": "Severity",
+          "type": "string"
+        },
+        "impact": {
+          "maxLength": 4000,
+          "title": "Impact",
+          "type": "string"
+        },
+        "malicious_actor": {
+          "maxLength": 100,
+          "title": "Malicious Actor",
+          "type": "string"
+        },
+        "suspected_malicious": {
+          "$ref": "#/$defs/SuspectedMalicious",
+          "title": "Suspected Malicious"
+        },
+        "mitigation_measures": {
+          "maxLength": 4000,
+          "title": "Mitigation Measures",
+          "type": "string"
+        },
+        "root_cause": {
+          "maxLength": 255,
+          "title": "Root Cause",
+          "type": "string"
+        },
+        "initial_assessment": {
+          "maxLength": 4000,
+          "title": "Initial Assessment",
+          "type": "string"
+        }
+      },
+      "title": "Details",
+      "type": "object"
+    },
+    "Establishment": {
+      "additionalProperties": false,
+      "description": "The outcome of the Article 14(7) choice, recorded by people.",
+      "properties": {
+        "basis": {
+          "$ref": "#/$defs/EstablishmentBasis"
+        },
+        "member_state": {
+          "title": "Member State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "basis",
+        "member_state"
+      ],
+      "title": "Establishment",
+      "type": "object"
+    },
+    "EstablishmentBasis": {
+      "description": "The Article 14(7) ground that designates the coordinating CSIRT.",
+      "enum": [
+        "main_establishment",
+        "authorised_representative",
+        "importer",
+        "distributor",
+        "most_users"
+      ],
+      "title": "EstablishmentBasis",
+      "type": "string"
+    },
+    "Kind": {
+      "description": "What the case reports: field 1 of the SRP.",
+      "enum": [
+        "vulnerability",
+        "incident"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "Manufacturer": {
+      "additionalProperties": false,
+      "description": "The manufacturer: SRP field 4 and the Article 14(7) inputs.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "establishment": {
+          "$ref": "#/$defs/Establishment"
+        }
+      },
+      "title": "Manufacturer",
+      "type": "object"
+    },
+    "Product": {
+      "additionalProperties": false,
+      "description": "The product concerned: SRP fields 6 to 12.",
+      "properties": {
+        "name": {
+          "maxLength": 255,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 255,
+          "title": "Version",
+          "type": "string"
+        },
+        "additional_information": {
+          "maxLength": 255,
+          "title": "Additional Information",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ProductType",
+          "title": "Type"
+        },
+        "class": {
+          "$ref": "#/$defs/ProductClass",
+          "title": "Class"
+        },
+        "category": {
+          "maxLength": 255,
+          "title": "Category",
+          "type": "string"
+        },
+        "end_of_support": {
+          "title": "End Of Support",
+          "type": "boolean"
+        },
+        "components": {
+          "items": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "title": "Components",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "Product",
+      "type": "object"
+    },
+    "ProductClass": {
+      "description": "SRP field 9, for important products only.",
+      "enum": [
+        "I",
+        "II"
+      ],
+      "title": "ProductClass",
+      "type": "string"
+    },
+    "ProductType": {
+      "description": "SRP field 8.",
+      "enum": [
+        "default",
+        "important",
+        "critical"
+      ],
+      "title": "ProductType",
+      "type": "string"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "description": "How the case came in, with an optional free reference.",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/SourceType"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "SourceType": {
+      "description": "How the case came in.",
+      "enum": [
+        "scanner",
+        "advisory",
+        "researcher",
+        "manual"
+      ],
+      "title": "SourceType",
+      "type": "string"
+    },
+    "SuspectedMalicious": {
+      "description": "SRP field i31: is the incident suspected of malicious acts.",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "title": "SuspectedMalicious",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One reporting case, as written in ``case.yaml``.",
+  "properties": {
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^\\d{4}-\\d{4}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/Kind"
+    },
+    "title": {
+      "maxLength": 255,
+      "title": "Title",
+      "type": "string"
+    },
+    "summary": {
+      "maxLength": 4000,
+      "title": "Summary",
+      "type": "string"
+    },
+    "aware_at": {
+      "format": "date-time",
+      "title": "Aware At",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "manufacturer": {
+      "$ref": "#/$defs/Manufacturer"
+    },
+    "member_states": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Member States",
+      "type": "array"
+    },
+    "product": {
+      "$ref": "#/$defs/Product"
+    },
+    "vulnerabilities": {
+      "items": {
+        "maxLength": 255,
+        "type": "string"
+      },
+      "title": "Vulnerabilities",
+      "type": "array"
+    },
+    "details": {
+      "$ref": "#/$defs/Details"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "kind",
+    "title",
+    "aware_at"
+  ],
+  "title": "Case",
+  "type": "object"
+}

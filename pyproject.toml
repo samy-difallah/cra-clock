@@ -107,6 +107,23 @@ as_packages = false
 forbidden_modules = ["cra_clock.cli.main"]
 ignore_imports = ["cra_clock.cli -> cra_clock.cli.*"]
 
+[[tool.importlinter.contracts]]
+name = "Import models from cra_clock.models, not its submodules"
+type = "forbidden"
+source_modules = ["cra_clock", "cra_clock.**", "tests.**"]
+as_packages = false
+forbidden_modules = [
+    "cra_clock.models.case",
+    "cra_clock.models.common",
+    "cra_clock.models.drafts",
+    "cra_clock.models.events",
+    "cra_clock.models.status",
+]
+ignore_imports = [
+    "cra_clock.models -> cra_clock.models.*",
+    "cra_clock.models.* -> cra_clock.models.*",
+]
+
 [tool.pytest.ini_options]
 addopts = [
     "--import-mode=importlib",

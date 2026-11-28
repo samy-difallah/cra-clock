@@ -104,7 +104,7 @@ Enforced by ruff `ANN` rules — never disabled to make code pass.
 
 ## Pre-commit
 
-- `.pre-commit-config.yaml` mirrors the CI `lint` job: `ruff check`, `ruff format --check`, `lint-imports`, plus a `commit-msg` hook validating Conventional Commits. `pytest` stays out of it (CI runs it).
+- `.pre-commit-config.yaml` mirrors the CI `lint` job: `ruff check`, `ruff format --check`, `lint-imports`, `python scripts/generate_schemas.py --check`, plus a `commit-msg` hook validating Conventional Commits. `pytest` stays out of it (CI runs it).
 - `pre-commit` belongs to the `lint` dependency group. Install the hooks with `pre-commit install --hook-type pre-commit --hook-type commit-msg`.
 - When a check is added to the CI `lint` job, add it to pre-commit in the same commit.
 
@@ -119,7 +119,7 @@ Enforced by ruff `ANN` rules — never disabled to make code pass.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push`/`pull_request` to `main`/`develop` only: a `lint` job (`ruff check` + `ruff format --check` + `lint-imports`) on Python 3.12 and a `test-matrix` job (`pytest`) on Python 3.12, 3.13 and 3.14, summed up by a `test` job. Each installs only its own dependency group (`.[lint]` or `.[test]`), not `.[dev]`.
+`.github/workflows/ci.yml` runs on `push`/`pull_request` to `main`/`develop` only: a `lint` job (`ruff check` + `ruff format --check` + `lint-imports` + `python scripts/generate_schemas.py --check`) on Python 3.12 and a `test-matrix` job (`pytest`) on Python 3.12, 3.13 and 3.14, summed up by a `test` job. Each installs only its own dependency group (`.[lint]` or `.[test]`), not `.[dev]`.
 
 The rulesets require the `lint` and `test` checks by name: never rename these jobs.
 

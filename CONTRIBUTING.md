@@ -26,10 +26,11 @@ Run these before pushing; CI runs the same ones:
 ruff check
 ruff format --check
 lint-imports
+python scripts/generate_schemas.py --check
 pytest
 ```
 
-The pre-commit hooks mirror the CI `lint` job (`ruff check`, `ruff format --check`, `lint-imports`) and validate commit messages. `pytest` is left to CI. When a check is added to the CI `lint` job, it is added to pre-commit in the same commit.
+The pre-commit hooks mirror the CI `lint` job (`ruff check`, `ruff format --check`, `lint-imports`, the schema drift check) and validate commit messages. `pytest` is left to CI. When a check is added to the CI `lint` job, it is added to pre-commit in the same commit.
 
 ## Branches
 
@@ -56,6 +57,7 @@ Group commits by unit of meaning, not by file: neither one giant commit nor one 
 
 - The package lives at the repository root as `cra_clock/` (no `src/`). Subpackages are created when a feature needs them, never in advance.
 - Each subpackage re-exports its public symbols from its `__init__.py` via `__all__`. Code outside a subpackage imports from the subpackage (`from cra_clock.models import Case`), never from its submodules. `import-linter` enforces this: when you add a submodule with public exports, add it to the `forbidden_modules` of its subpackage's contract in `pyproject.toml`, in the same commit.
+- The JSON Schemas in `schemas/` are generated from the Pydantic models and committed. After changing a model, run `python scripts/generate_schemas.py` and commit the result: CI fails when they drift.
 - The library never prints; only the CLI writes to the terminal.
 - Deadline periods, SRP limits, rule IDs, state and flag names are named constants, never inline literals.
 - Output is deterministic: stable sort orders, RFC 3339 UTC timestamps, uppercase vulnerability IDs.

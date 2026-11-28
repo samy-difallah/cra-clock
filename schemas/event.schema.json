@@ -1,0 +1,255 @@
+{
+  "$defs": {
+    "DecisionEvent": {
+      "additionalProperties": false,
+      "description": "A person decided whether the case is reported, and why.",
+      "properties": {
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "decision",
+          "title": "Type",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "by": {
+          "title": "By",
+          "type": "string"
+        },
+        "reported": {
+          "title": "Reported",
+          "type": "boolean"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "at",
+        "recorded_at",
+        "reported",
+        "rationale"
+      ],
+      "title": "DecisionEvent",
+      "type": "object"
+    },
+    "FiledEvent": {
+      "additionalProperties": false,
+      "description": "A report was filed on the SRP.",
+      "properties": {
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "filed",
+          "title": "Type",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "by": {
+          "title": "By",
+          "type": "string"
+        },
+        "report": {
+          "$ref": "#/$defs/Report"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "at",
+        "recorded_at",
+        "report"
+      ],
+      "title": "FiledEvent",
+      "type": "object"
+    },
+    "FixAvailableEvent": {
+      "additionalProperties": false,
+      "description": "A corrective or mitigating measure became available.",
+      "properties": {
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "fix_available",
+          "title": "Type",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "by": {
+          "title": "By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "at",
+        "recorded_at"
+      ],
+      "title": "FixAvailableEvent",
+      "type": "object"
+    },
+    "OpenedEvent": {
+      "additionalProperties": false,
+      "description": "The case was opened; ``at`` is the time of ``open``.",
+      "properties": {
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "opened",
+          "title": "Type",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "by": {
+          "title": "By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "at",
+        "recorded_at"
+      ],
+      "title": "OpenedEvent",
+      "type": "object"
+    },
+    "Report": {
+      "description": "The three reports of a case, in filing order.",
+      "enum": [
+        "early_warning",
+        "notification",
+        "final_report"
+      ],
+      "title": "Report",
+      "type": "string"
+    },
+    "RetractedEvent": {
+      "additionalProperties": false,
+      "description": "Cancels an earlier event, which stays in the file.",
+      "properties": {
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "retracted",
+          "title": "Type",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "by": {
+          "title": "By",
+          "type": "string"
+        },
+        "retracts": {
+          "minimum": 1,
+          "title": "Retracts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "at",
+        "recorded_at",
+        "retracts"
+      ],
+      "title": "RetractedEvent",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "decision": "#/$defs/DecisionEvent",
+      "filed": "#/$defs/FiledEvent",
+      "fix_available": "#/$defs/FixAvailableEvent",
+      "opened": "#/$defs/OpenedEvent",
+      "retracted": "#/$defs/RetractedEvent"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/OpenedEvent"
+    },
+    {
+      "$ref": "#/$defs/DecisionEvent"
+    },
+    {
+      "$ref": "#/$defs/FixAvailableEvent"
+    },
+    {
+      "$ref": "#/$defs/FiledEvent"
+    },
+    {
+      "$ref": "#/$defs/RetractedEvent"
+    }
+  ]
+}

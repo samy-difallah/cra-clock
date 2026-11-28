@@ -112,7 +112,7 @@ Enforced by ruff `ANN` rules — never disabled to make code pass.
 
 - Markdown files: no hard-wrapped lines (one paragraph or list item per line), exactly one blank line between blocks, headings in sentence case, and text after a `**Label**:` continues in lowercase unless it starts with a proper noun.
 - Links in `README.md` are absolute URLs to the `main` branch (`blob/main/` for files, `tree/main/` for directories): it is also the PyPI project page.
-- Never document an unreleased feature as available. The roadmap section of the README may announce planned versions as planned.
+- The README describes the code of its branch: a feature merged into `develop` is documented in the same pull request, and reaches `main` and the PyPI page only with the release that ships it. The roadmap section of the README may announce later milestones as planned.
 - Do not mention other projects as consumers of cra-clock in public documentation.
 - The README, `status` and `draft` state that cra-clock is not legal advice.
 - A change that users can see updates `README.md` (and, once it exists, the documentation site) in the same pull request.

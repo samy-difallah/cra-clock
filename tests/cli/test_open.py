@@ -1,7 +1,7 @@
 """Tests of the ``open`` command."""
 
-import click
 import pytest
+from rich.text import Text
 
 from cra_clock.case import load_case
 from cra_clock.cli import EXIT_PROBLEMS, EXIT_USAGE
@@ -45,7 +45,8 @@ def test_a_time_without_offset_is_a_usage_error(invoke, aware_at):
     )
     assert result.exit_code == EXIT_USAGE
     # Typer forces colours when GITHUB_ACTIONS is set, as in CI.
-    assert "Invalid value for '--aware-at'" in click.unstyle(result.stderr)
+    stderr = Text.from_ansi(result.stderr).plain
+    assert "Invalid value for '--aware-at'" in stderr
     assert not invoke.root.exists()
 
 

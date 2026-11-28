@@ -86,6 +86,9 @@ def _sorted_unique(values: list[str]) -> list[str]:
     return sorted(set(values))
 
 
+CaseId = Annotated[StrictStr, Field(pattern=CASE_ID_PATTERN)]
+"""A case ID, ``<year>-<seq>``: ``2026-0001``."""
+
 MemberState = Annotated[StrictStr, AfterValidator(_check_member_state)]
 """An EU Member State, as an ISO 3166-1 alpha-2 code (``GR``)."""
 
@@ -216,7 +219,7 @@ class Case(ContractModel):
     """One reporting case, as written in ``case.yaml``."""
 
     schema_version: SchemaVersion
-    id: Annotated[StrictStr, Field(pattern=CASE_ID_PATTERN)]
+    id: CaseId
     kind: Kind
     title: ShortText
     summary: NarrativeText | Absent = None

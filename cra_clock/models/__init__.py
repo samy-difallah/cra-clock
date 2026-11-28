@@ -26,6 +26,11 @@ from cra_clock.models.common import (
     Report,
     Timestamp,
 )
+from cra_clock.models.drafts import (
+    DraftField,
+    ReportDraft,
+    Requirement,
+)
 from cra_clock.models.events import (
     EVENT_ADAPTER,
     DecisionEvent,
@@ -35,6 +40,15 @@ from cra_clock.models.events import (
     FixAvailableEvent,
     OpenedEvent,
     RetractedEvent,
+)
+from cra_clock.models.status import (
+    CaseStatus,
+    Deadline,
+    Flag,
+    RuleId,
+    State,
+    StatusDocument,
+    Trigger,
 )
 
 __all__ = [
@@ -47,15 +61,19 @@ __all__ = [
     "SRP_NARRATIVE_LIMIT",
     "SRP_SHORT_TEXT_LIMIT",
     "Case",
+    "CaseStatus",
+    "Deadline",
     "Decision",
     "DecisionEvent",
     "Details",
+    "DraftField",
     "Establishment",
     "EstablishmentBasis",
     "Event",
     "EventType",
     "FiledEvent",
     "FixAvailableEvent",
+    "Flag",
     "Kind",
     "Manufacturer",
     "OpenedEvent",
@@ -63,9 +81,15 @@ __all__ = [
     "ProductClass",
     "ProductType",
     "Report",
+    "ReportDraft",
+    "Requirement",
     "RetractedEvent",
+    "RuleId",
     "Source",
     "SourceType",
+    "State",
+    "StatusDocument",
     "SuspectedMalicious",
     "Timestamp",
+    "Trigger",
 ]

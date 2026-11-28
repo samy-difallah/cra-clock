@@ -115,7 +115,9 @@ as_packages = false
 forbidden_modules = [
     "cra_clock.models.case",
     "cra_clock.models.common",
+    "cra_clock.models.drafts",
     "cra_clock.models.events",
+    "cra_clock.models.status",
 ]
 ignore_imports = [
     "cra_clock.models -> cra_clock.models.*",

@@ -1,6 +1,8 @@
 """The data contract: case file, event lines, report drafts and status."""
 
 from cra_clock.models.case import (
+    INCIDENT_ONLY_DETAILS,
+    VULNERABILITY_ONLY_DETAILS,
     Case,
     Details,
     Establishment,
@@ -54,12 +56,14 @@ from cra_clock.models.status import (
 __all__ = [
     "EU_MEMBER_STATES",
     "EVENT_ADAPTER",
+    "INCIDENT_ONLY_DETAILS",
     "SCHEMA_VERSION",
     "SRP_GLOSSARY_VERSION",
     "SRP_MALICIOUS_ACTOR_LIMIT",
     "SRP_MEASURES_LIMIT",
     "SRP_NARRATIVE_LIMIT",
     "SRP_SHORT_TEXT_LIMIT",
+    "VULNERABILITY_ONLY_DETAILS",
     "Case",
     "CaseStatus",
     "Deadline",

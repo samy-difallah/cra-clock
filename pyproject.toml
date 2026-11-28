@@ -1,0 +1,176 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cra-clock"
+# 0.0.0 until the first release: the release step sets the version from
+# git cliff --bumped-version, which starts at initial_tag (v0.1.0).
+version = "0.0.0"
+description = "Open-source case management for EU Cyber Resilience Act Article 14 reporting: deadlines, report drafts and evidence."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Samy DIFALLAH", email = "samy-difallah@outlook.com" }]
+keywords = [
+    "cyber-resilience-act",
+    "enisa",
+    "incident-reporting",
+    "psirt",
+    "vulnerability",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+]
+dependencies = [
+    "pydantic>=2.14",
+    "pyyaml>=6.0.2",
+    "rich>=15.0",
+    "typer>=0.27",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=9.1",
+    "pytest-cov>=7.1",
+]
+lint = [
+    "ruff>=0.17",
+    "import-linter>=2.15",
+    "pre-commit>=4.7",
+]
+release = [
+    "git-cliff>=2.14",
+    "build>=1.6",
+]
+dev = ["cra-clock[test,lint,release]"]
+
+[project.scripts]
+cra-clock = "cra_clock.cli:app"
+
+[project.urls]
+Repository = "https://github.com/samy-difallah/cra-clock"
+Issues = "https://github.com/samy-difallah/cra-clock/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["cra_clock"]
+
+[tool.ruff]
+line-length = 79
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",       # pycodestyle errors
+    "W",       # pycodestyle warnings
+    "F",       # pyflakes
+    "I",       # isort
+    "N",       # pep8-naming
+    "D",       # pydocstyle
+    "ANN",     # type annotations
+    "UP",      # pyupgrade (PEP 585/604 generics and unions)
+    "B",       # flake8-bugbear
+    "SIM",     # flake8-simplify
+    "PT",      # flake8-pytest-style
+    "RUF",     # ruff-specific
+    "T20",     # no print: the library never writes to the terminal
+    "PLR2004", # deadlines and limits are named constants, not literals
+    "DTZ",     # no naive datetimes: every deadline is computed in UTC
+    "S",       # bandit: unsafe YAML loading, subprocess, weak hashes
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "S101"]
+
+[tool.importlinter]
+root_packages = ["cra_clock", "tests"]
+
+# Sources are listed module by module so that the root package, which re-exports
+# the library entry points, is covered too; imports inside the subpackage are
+# allowed through ignore_imports.
+[[tool.importlinter.contracts]]
+name = "Import cli from cra_clock.cli, not its submodules"
+type = "forbidden"
+source_modules = ["cra_clock", "cra_clock.**", "tests.**"]
+as_packages = false
+forbidden_modules = ["cra_clock.cli.main"]
+ignore_imports = ["cra_clock.cli -> cra_clock.cli.*"]
+
+[tool.pytest.ini_options]
+addopts = [
+    "--import-mode=importlib",
+    "--strict-markers",
+    "--cov=cra_clock",
+    "--cov-report=term-missing",
+]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["cra_clock"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.git-cliff.changelog]
+header = """
+# Changelog
+
+All notable changes to this project are documented in this file.
+"""
+body = """
+{% if version %}\
+## {{ version | trim_start_matches(pat="v") }} - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else %}\
+## Unreleased
+{% endif %}\
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+
+{% for commit in commits -%}
+- {% if commit.scope %}**{{ commit.scope }}**: {% endif %}\
+{% if commit.breaking %}**breaking**: {% endif %}\
+{{ commit.message | upper_first }}
+{% endfor %}\
+{% endfor %}\
+"""
+trim = false
+
+[tool.git-cliff.git]
+conventional_commits = true
+filter_unconventional = true
+tag_pattern = "v[0-9]+\\.[0-9]+\\.[0-9]+"
+sort_commits = "oldest"
+# The HTML comments only fix the section order; striptags drops them.
+commit_parsers = [
+    { message = "^chore\\(release\\)", skip = true },
+    { message = "^ci\\(deps\\)", skip = true },
+    { message = "^feat", group = "<!-- 00 -->Features" },
+    { message = "^fix", group = "<!-- 01 -->Bug fixes" },
+    { message = "^perf", group = "<!-- 02 -->Performance" },
+    { message = "^refactor", group = "<!-- 03 -->Refactoring" },
+    { message = "^revert", group = "<!-- 04 -->Reverts" },
+    { message = "^docs", group = "<!-- 05 -->Documentation" },
+    { message = "^test", group = "<!-- 06 -->Tests" },
+    { message = "^build", group = "<!-- 07 -->Build" },
+    { message = "^ci", group = "<!-- 08 -->CI" },
+    { message = "^style", group = "<!-- 09 -->Style" },
+    { message = "^chore", group = "<!-- 10 -->Miscellaneous" },
+]
+
+[tool.git-cliff.bump]
+features_always_bump_minor = true
+breaking_always_bump_major = false
+initial_tag = "v0.1.0"

@@ -88,7 +88,7 @@ Markdown files use one line per paragraph or list item (no hard wrapping), exact
 
 Other projects are not mentioned as consumers of cra-clock in public documentation.
 
-Links in `README.md` are absolute URLs to the `main` branch, because the README is also the PyPI project page. Unreleased features are never documented as available; the README roadmap may announce them as planned. A change that users can see updates the README in the same pull request.
+Links in `README.md` are absolute URLs to the `main` branch, because the README is also the PyPI project page. The README describes the code of its branch: a feature merged into `develop` is documented in the same pull request, and reaches `main` and the PyPI page only with the release that ships it. The README roadmap may announce later milestones as planned. A change that users can see updates the README in the same pull request.
 
 ## Regulatory content
 

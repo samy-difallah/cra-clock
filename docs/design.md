@@ -228,9 +228,10 @@ Cases with an `overdue` deadline first, then by the `due_at` of their `next` dea
   - `cra-clock record CASE decision --reported|--not-reported --rationale TEXT [--at TIME] [--by NAME]`, `record CASE fix-available [--at TIME]`, `record CASE filed early-warning|notification|final-report [--at TIME] [--reference ID]`, `record CASE retract SEQ`: appends one event; `--at` defaults to now.
   - `cra-clock status [CASE] [--format table|json]`: one case, or every case under the root.
   - `cra-clock draft CASE early-warning|notification|final-report [--format table|json]`: writes the draft to `reports/` and shows it, missing fields first.
-  - `cra-clock validate [CASE]`: checks case files and event logs against the contract, reporting every error with its file, line and field.
+  - `cra-clock validate [CASE]`: checks case files and event logs against the contract, reporting every error with its file, line and field. Lines in `case.yaml` come from the positions PyYAML records while parsing with the safe loader.
   - `cra-clock csirt [CASE | --member-state CODE] [--format table|json]`: the coordinating CSIRT.
-- Library entry points (re-exported by `cra_clock`): `load_case(path) -> Case`, `open_case(root, ...) -> Case`, `record_event(case, event) -> Event`, `compute_status(case, now) -> CaseStatus`, `build_draft(case, report, now) -> ReportDraft`, `find_csirt(member_state) -> Csirt`.
+- Library entry points (re-exported by `cra_clock`): `load_case(path) -> Case`, `open_case(root, ..., now) -> Case`, `record_event(case, event, now) -> Event`, `compute_status(case, now) -> CaseStatus`, `build_draft(case, report, now) -> ReportDraft`, `find_csirt(member_state) -> Csirt`.
+- `now` is the time of the `opened` event for `open_case` and the `recorded_at` of the new line for `record_event`: the library never reads the clock, the CLI passes the current time.
 - Generated JSON Schemas for the case file, an event line, the Report draft and the Status document under `schemas/`.
 - Repo hygiene: Apache-2.0 `LICENSE`, `license = "Apache-2.0"` in `pyproject.toml`, `SECURITY.md`, CI (tests, ruff, import-linter, schema drift).
 
@@ -239,7 +240,7 @@ Cases with an `overdue` deadline first, then by the `due_at` of their `next` dea
 Article 14(7) designates the CSIRT coordinator of one Member State, tried in this order: the manufacturer's main establishment in the Union (where decisions on the cybersecurity of its products are predominantly taken); otherwise its authorised representative; otherwise the importer; otherwise the distributor; otherwise the Member State with the most users. The case records the outcome of that choice in `manufacturer.establishment` (`basis` and `member_state`); cra-clock does not choose the basis, it looks up the CSIRT of the given Member State.
 
 - **Data**: a JSON file bundled in the package, `{"source_url", "retrieved_at", "csirts": [{"member_state", "name", "website"}]}`, sorted by Member State, one entry per EU Member State. **Provisional:** EEA States are added when the CRA applies to them.
-- **Source**: the official list of CSIRTs designated as coordinators, never memory or a secondary source; its URL and retrieval date are in the file and shown by `csirt`. Check the source before writing the file.
+- **Source**: ENISA's list of CSIRTs designated as coordinators (§11), never memory or a secondary source; its URL and retrieval date are in the file and shown by `csirt`. The CSIRTs Network pages of §11 are only for cross-checking. Check the source before writing the file.
 - The SRP pre-fills the CSIRT coordinator; `csirt` lets the team check it before filing.
 
 ## 7. Evidence (v0.2)
@@ -288,4 +289,7 @@ Regulatory facts in this document come from these sources; check them again befo
 - SRP glossary (field reference): https://www.enisa.europa.eu/topics/product-security/single-reporting-platform-srp/cra-srp-glossary2
 - SRP user manual for Assigned Representatives: https://www.enisa.europa.eu/sites/default/files/2026-11/SRP%20-%20User%20Manual%20-%20ARs%20v1.3.pdf
 - SRP guidance, notification submission and update: https://www.enisa.europa.eu/topics/product-security/single-reporting-platform-srp/cra-srp-guidance-ar-notification-submission-and-update
+- List of CSIRTs designated as coordinators, ENISA (source of the CSIRT table): https://www.enisa.europa.eu/topics/product-security/vulnerability-services/eu-incident-response-and-cyber-crisis-management/single-reporting-platform-srp/list-of-csirts-designated-as-coordinators
+- CSIRTs Network (cross-check only): https://csirtsnetwork.eu/
+- The EU CSIRTs Network, CERT-FR (cross-check only): https://cert.cyber.gouv.fr/csirt/csirts-network-en
 - Regulation (EEC, Euratom) No 1182/71 on periods, dates and time limits: https://eur-lex.europa.eu/eli/reg/1971/1182/oj/eng

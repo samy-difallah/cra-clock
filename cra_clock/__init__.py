@@ -14,10 +14,12 @@ from cra_clock.case import (
     open_case,
     record_event,
 )
+from cra_clock.reports import build_draft
 
 __all__ = [
     "CaseError",
     "CaseFolder",
+    "build_draft",
     "load_case",
     "open_case",
     "record_event",

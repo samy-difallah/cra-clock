@@ -149,6 +149,20 @@ ignore_imports = [
     "cra_clock.case.* -> cra_clock.case.*",
 ]
 
+[[tool.importlinter.contracts]]
+name = "Import reports from cra_clock.reports, not its submodules"
+type = "forbidden"
+source_modules = ["cra_clock", "cra_clock.**", "tests.**"]
+as_packages = false
+forbidden_modules = [
+    "cra_clock.reports.drafts",
+    "cra_clock.reports.fields",
+]
+ignore_imports = [
+    "cra_clock.reports -> cra_clock.reports.*",
+    "cra_clock.reports.* -> cra_clock.reports.*",
+]
+
 [tool.pytest.ini_options]
 addopts = [
     "--import-mode=importlib",

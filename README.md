@@ -30,4 +30,4 @@ Times are RFC 3339 with an offset or `Z`; a time without one is an error, never 
 
 ## Data contract
 
-JSON Schemas describe the case file (`case.yaml`), the event lines (`events.jsonl`), the report drafts and the status document: see [`schemas/`](https://github.com/samy-difallah/cra-clock/tree/main/schemas). Report fields follow version 1.6 of ENISA's Single Reporting Platform glossary.
+JSON Schemas describe the case file (`case.yaml`), the event lines (`events.jsonl`), the report drafts and the status document: see [`schemas/`](https://github.com/samy-difallah/cra-clock/tree/main/schemas). Report fields follow version 1.7 of ENISA's Single Reporting Platform glossary.

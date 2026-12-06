@@ -12,7 +12,7 @@ DRAFT = {
     "kind": "vulnerability",
     "generated_at": "2026-11-23T14:00:00Z",
     "cra_clock_version": "0.1.0",
-    "srp_glossary_version": "1.6",
+    "srp_glossary_version": "1.7",
     "fields": [
         {
             "srp_id": "1",

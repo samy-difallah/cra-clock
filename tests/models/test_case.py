@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from cra_clock.models import Case, Kind, ProductClass
 
-# Limits as SRP glossary 1.6 states them, written out rather than taken
+# Limits as SRP glossary 1.7 states them, written out rather than taken
 # from the constants so that a wrong constant fails here.
 DETAIL_LIMITS = [
     ("vulnerability", "user_action", 4000),
@@ -240,6 +240,16 @@ def test_incident_details_are_rejected_on_vulnerabilities(
     """An incident-only field on a vulnerability case is an error."""
     case_data["details"] = {field: value}
     with pytest.raises(ValidationError, match=f"details.{field}"):
+        Case.model_validate(case_data)
+
+
+@pytest.mark.parametrize("answer", ["yes", "no", "already_exists"])
+def test_measure_expected_shortly_answers(case_data, answer):
+    """Field 13 takes yes, no or already_exists, and nothing else."""
+    case_data["details"] = {"measure_expected_shortly": answer}
+    Case.model_validate(case_data)
+    case_data["details"] = {"measure_expected_shortly": True}
+    with pytest.raises(ValidationError, match="measure_expected_shortly"):
         Case.model_validate(case_data)
 
 

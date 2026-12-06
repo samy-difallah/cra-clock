@@ -23,7 +23,7 @@ SCHEMA_VERSION = "0.1.0"
 
 # Field limits of the SRP glossary, version SRP_GLOSSARY_VERSION:
 # https://www.enisa.europa.eu/topics/product-security/single-reporting-platform-srp/cra-srp-glossary2
-SRP_GLOSSARY_VERSION = "1.6"
+SRP_GLOSSARY_VERSION = "1.7"
 SRP_SHORT_TEXT_LIMIT = 255
 SRP_MEASURES_LIMIT = 2000
 SRP_NARRATIVE_LIMIT = 4000

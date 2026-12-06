@@ -183,6 +183,14 @@ class Product(ContractModel):
         return self
 
 
+class MeasureExpected(StrEnum):
+    """SRP field 13: is a mitigating measure expected shortly."""
+
+    YES = "yes"
+    NO = "no"
+    ALREADY_EXISTS = "already_exists"
+
+
 class SuspectedMalicious(StrEnum):
     """SRP field i31: is the incident suspected of malicious acts."""
 
@@ -194,7 +202,7 @@ class SuspectedMalicious(StrEnum):
 class Details(ContractModel):
     """The narrative fields of the reports, named after the SRP fields."""
 
-    measure_expected_shortly: StrictBool | Absent = None
+    measure_expected_shortly: MeasureExpected | Absent = None
     user_action: NarrativeText | Absent = None
     sensitivity: ShortText | Absent = None
     measures_taken: MeasuresText | Absent = None

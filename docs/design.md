@@ -71,7 +71,7 @@ Source: `type` (`scanner`, `advisory`, `researcher`, `manual`) and an optional f
 
 Manufacturer: `name` and `establishment`, the Article 14(7) inputs: `basis` (`main_establishment`, `authorised_representative`, `importer`, `distributor`, `most_users`) and `member_state`. See §6.
 
-Product: `name` (≤ 255), `version` (≤ 255, a version, build or range), and optional `additional_information` (≤ 255), `type` (`default`, `important`, `critical`), `class` (`I`, `II`; only when `type` is `important`), `category` (free text ≤ 255; the glossary sets no limit), `end_of_support` (bool), `components` (list of names, each ≤ 255).
+Product: `name` (≤ 255), `version` (≤ 255, a version, build or range), and optional `additional_information` (≤ 255), `type` (`default`, `important`, `critical`), `class` (`I`, `II`; only when `type` is `important`), `category` (free text ≤ 255; the SRP offers a configured list that the glossary does not publish in full), `end_of_support` (bool), `components` (list of names, each ≤ 255).
 
 Details: one optional key per narrative field of the SRP field reference below, named in snake case after the SRP field (`general_information`, `user_measures`…).
 
@@ -115,7 +115,7 @@ Status document: `schema_version`, `generated_at` (the `now` used), `cra_clock_v
 
 ### SRP field reference
 
-Source: SRP glossary version 1.6 (21 October 2026), `SRP_GLOSSARY_VERSION = "1.6"`. EW: early warning; 72h: notification; FR: final report. R: required; O: optional; –: not part of that stage. "Copied" fields are carried over by the SRP from the previous stage.
+Source: SRP glossary version 1.7 (27 November 2026), `SRP_GLOSSARY_VERSION = "1.7"`. EW: early warning; 72h: notification; FR: final report. R: required; O: optional; –: not part of that stage. "Copied" fields are carried over by the SRP from the previous stage.
 
 Common fields:
 
@@ -134,7 +134,7 @@ Common fields:
 | 10 | Product category | `product.category` | | O | – | – |
 | 11 | End of support indicator | `product.end_of_support` | | O | – | – |
 | 12 | Component name | `product.components` | 255 each | O | – | – |
-| 13 | Mitigating measure expected shortly | `details.measure_expected_shortly` | | O | – | – |
+| 13 | Mitigating measure expected shortly | `details.measure_expected_shortly` (`yes`, `no`, `already_exists`) | | O | – | – |
 | 14 | User action able to reduce impact | `details.user_action` | 4000 | O | – | – |
 | 15 | Considered sensitivity of information | `details.sensitivity` | 255 | O | O | – |
 | 16 | Corrective or mitigating measures taken | `details.measures_taken` | 2000 | O | O | R |
@@ -174,7 +174,7 @@ Severe incident:
 Mapping rules:
 
 - "R if available" (v27) is optional for `missing`; the final-report table shows it as a reminder when empty.
-- v22 is optional on the SRP until field 17 is filled; cra-clock includes it whenever a `fix_available` event exists.
+- The glossary marks v22 "Optional (after completion of v17)" at the first two stages; cra-clock includes it whenever a `fix_available` event exists.
 - A field of a later stage that already has a value is included in the earlier draft only when the glossary marks it O for that stage.
 - Not modeled: 4 (set by the SRP from registration), 41 (CSIRT note), v28–v30 (Particularly Exceptional Circumstances, filed on the SRP only).
 - When ENISA publishes a new glossary version, the update is one pull request changing this table, the models, `SRP_GLOSSARY_VERSION` and the tests together.

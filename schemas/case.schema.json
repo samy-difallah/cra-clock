@@ -5,8 +5,8 @@
       "description": "The narrative fields of the reports, named after the SRP fields.",
       "properties": {
         "measure_expected_shortly": {
-          "title": "Measure Expected Shortly",
-          "type": "boolean"
+          "$ref": "#/$defs/MeasureExpected",
+          "title": "Measure Expected Shortly"
         },
         "user_action": {
           "maxLength": 4000,
@@ -139,6 +139,16 @@
       },
       "title": "Manufacturer",
       "type": "object"
+    },
+    "MeasureExpected": {
+      "description": "SRP field 13: is a mitigating measure expected shortly.",
+      "enum": [
+        "yes",
+        "no",
+        "already_exists"
+      ],
+      "title": "MeasureExpected",
+      "type": "string"
     },
     "Product": {
       "additionalProperties": false,

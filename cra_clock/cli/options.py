@@ -1,6 +1,7 @@
 """Options and helpers shared by the commands."""
 
 from datetime import datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, NoReturn
 
@@ -14,7 +15,20 @@ from cra_clock.models import Timestamp
 EXIT_PROBLEMS = 1
 EXIT_USAGE = 2
 
+DISCLAIMER = (
+    "cra-clock is not legal advice: it records the decisions people make"
+    " and never decides whether a case must be reported."
+)
+
 _TIMESTAMP = TypeAdapter(Timestamp)
+
+
+class ReportName(StrEnum):
+    """A report, as the command line names it."""
+
+    EARLY_WARNING = "early-warning"
+    NOTIFICATION = "notification"
+    FINAL_REPORT = "final-report"
 
 
 def parse_time(value: str) -> datetime:

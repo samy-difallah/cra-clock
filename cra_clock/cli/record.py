@@ -1,27 +1,25 @@
 """The ``record`` commands: append one event to a case's timeline."""
 
 from datetime import UTC, datetime
-from enum import StrEnum
 from typing import Annotated
 
 import typer
 
 from cra_clock.case import CaseError, load_case, record_event
-from cra_clock.cli.options import At, By, CaseId, fail, root_of
+from cra_clock.cli.options import (
+    At,
+    By,
+    CaseId,
+    ReportName,
+    fail,
+    root_of,
+)
 from cra_clock.models import EVENT_ADAPTER, EventType, Report
 
 record_app = typer.Typer(
     no_args_is_help=True,
     help="Record what happened in a case; the line is printed once written.",
 )
-
-
-class ReportName(StrEnum):
-    """A report, as the command line names it."""
-
-    EARLY_WARNING = "early-warning"
-    NOTIFICATION = "notification"
-    FINAL_REPORT = "final-report"
 
 
 @record_app.callback()

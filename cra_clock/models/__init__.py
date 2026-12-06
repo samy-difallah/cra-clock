@@ -17,6 +17,7 @@ from cra_clock.models.case import (
     SuspectedMalicious,
 )
 from cra_clock.models.common import (
+    CRA_CLOCK_VERSION,
     EU_MEMBER_STATES,
     SCHEMA_VERSION,
     SRP_GLOSSARY_VERSION,
@@ -55,6 +56,7 @@ from cra_clock.models.status import (
 )
 
 __all__ = [
+    "CRA_CLOCK_VERSION",
     "EU_MEMBER_STATES",
     "EVENT_ADAPTER",
     "INCIDENT_ONLY_DETAILS",

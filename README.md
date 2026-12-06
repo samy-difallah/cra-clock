@@ -22,11 +22,16 @@ cra-clock record 2026-0001 filed notification
 # A wrong event is never edited: retract it by its seq, then record the right one.
 cra-clock record 2026-0001 retract 4
 
+# Draft a report field by field, as the reporting platform asks for it: written to
+# reports/early-warning.json and shown with the missing required fields first.
+cra-clock draft 2026-0001 early-warning
+cra-clock draft 2026-0001 final-report --format json
+
 # Check every case against the data contract: each problem with its file, line and field.
 cra-clock validate
 ```
 
-Times are RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. Reports are recorded in the order the reporting platform takes them: early warning, notification, final report. `validate` exits with code 1 when it finds a problem, as `record` does when it refuses an event.
+Times are RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. Reports are recorded in the order the reporting platform takes them: early warning, notification, final report. Fill in `case.yaml` by hand and run `draft` again until no required field is missing. `validate` exits with code 1 when it finds a problem, `draft` when a required field is still missing (the draft is written all the same), and `record` when it refuses an event.
 
 ## Data contract
 

@@ -3,6 +3,7 @@
 import re
 from datetime import UTC, datetime
 from enum import StrEnum
+from importlib.metadata import version
 from typing import Annotated
 
 from pydantic import (
@@ -20,6 +21,7 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 
 SCHEMA_VERSION = "0.1.0"
+CRA_CLOCK_VERSION = version("cra-clock")
 
 # Field limits of the SRP glossary, version SRP_GLOSSARY_VERSION:
 # https://www.enisa.europa.eu/topics/product-security/single-reporting-platform-srp/cra-srp-glossary2

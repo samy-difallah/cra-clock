@@ -10,6 +10,7 @@ from typing import Annotated
 
 import typer
 
+from cra_clock.cli.draft import draft_command
 from cra_clock.cli.open import open_command
 from cra_clock.cli.record import record_app
 from cra_clock.cli.validate import validate_command
@@ -69,6 +70,10 @@ app.command("open", help="Open a case: write its case.yaml and print its ID.")(
     open_command
 )
 app.add_typer(record_app, name="record")
+app.command(
+    "draft",
+    help="Write a report draft to reports/ and show it, missing fields first.",
+)(draft_command)
 app.command(
     "validate",
     help="Check case files and timelines; print each problem found.",

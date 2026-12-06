@@ -1,5 +1,6 @@
 """Case folders: the case file, the timeline and their rules."""
 
+from cra_clock.case.events import retracted_seqs
 from cra_clock.case.files import append_line, write_atomic
 from cra_clock.case.folder import (
     CASE_FILE,
@@ -21,5 +22,6 @@ __all__ = [
     "load_case",
     "open_case",
     "record_event",
+    "retracted_seqs",
     "write_atomic",
 ]

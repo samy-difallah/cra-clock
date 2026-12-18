@@ -15,13 +15,16 @@ from cra_clock.case import (
     record_event,
 )
 from cra_clock.clock import compute_status
+from cra_clock.csirt import Csirt, find_csirt
 from cra_clock.reports import build_draft
 
 __all__ = [
     "CaseError",
     "CaseFolder",
+    "Csirt",
     "build_draft",
     "compute_status",
+    "find_csirt",
     "load_case",
     "open_case",
     "record_event",

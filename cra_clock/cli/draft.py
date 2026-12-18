@@ -1,7 +1,6 @@
 """The ``draft`` command: write a report draft and show it."""
 
 from datetime import UTC, datetime
-from enum import StrEnum
 from typing import Annotated
 
 import typer
@@ -14,19 +13,14 @@ from cra_clock.cli.options import (
     DISCLAIMER,
     EXIT_PROBLEMS,
     CaseId,
+    Format,
     ReportName,
     fail,
     root_of,
+    show_time,
 )
 from cra_clock.models import DraftField, Report, ReportDraft, Requirement
 from cra_clock.reports import TIME_FIELDS, build_draft, write_draft
-
-
-class Format(StrEnum):
-    """How a command shows its result."""
-
-    TABLE = "table"
-    JSON = "json"
 
 
 def draft_command(
@@ -127,6 +121,5 @@ def _value(field: DraftField, missing: bool) -> Text:
     if isinstance(value, list):
         return Text(", ".join(value))
     if field.srp_id in TIME_FIELDS:
-        local = datetime.fromisoformat(value).astimezone()
-        return Text(f"{value} ({local:%Y-%m-%d %H:%M %z} local)")
+        return Text(show_time(datetime.fromisoformat(value)))
     return Text(value)

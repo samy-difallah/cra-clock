@@ -27,11 +27,17 @@ cra-clock record 2026-0001 retract 4
 cra-clock draft 2026-0001 early-warning
 cra-clock draft 2026-0001 final-report --format json
 
+# Every deadline of every case, overdue cases first; or one case, as JSON.
+cra-clock status
+cra-clock status 2026-0001 --format json
+
 # Check every case against the data contract: each problem with its file, line and field.
 cra-clock validate
 ```
 
-Times are RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. Reports are recorded in the order the reporting platform takes them: early warning, notification, final report. Fill in `case.yaml` by hand and run `draft` again until no required field is missing. `validate` exits with code 1 when it finds a problem, `draft` when a required field is still missing (the draft is written all the same), and `record` when it refuses an event.
+Times are RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. Reports are recorded in the order the reporting platform takes them: early warning, notification, final report. Fill in `case.yaml` by hand and run `draft` again until no required field is missing. `validate` exits with code 1 when it finds a problem, `draft` when a required field is still missing (the draft is written all the same), `record` when it refuses an event, and `status` when a case cannot be loaded (the other cases are shown all the same); an overdue deadline does not change the exit code.
+
+Deadlines are computed from the recorded facts only: the early warning is due 24 hours and the notification 72 hours after `aware_at`; the final report 14 days after the `fix-available` event for a vulnerability, and one calendar month after the filed notification for an incident. Periods are exact durations, never extended past a weekend or holiday. A deadline whose trigger is not recorded is `waiting`; a `--not-reported` decision turns every unfiled deadline into `not_required`. `status` also flags what a case still lacks: a decision, the fix date, required fields of the next report to file, or a report filed late.
 
 ## Data contract
 

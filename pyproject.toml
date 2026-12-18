@@ -110,6 +110,7 @@ forbidden_modules = [
     "cra_clock.cli.open",
     "cra_clock.cli.options",
     "cra_clock.cli.record",
+    "cra_clock.cli.status",
     "cra_clock.cli.validate",
 ]
 ignore_imports = [
@@ -148,6 +149,20 @@ forbidden_modules = [
 ignore_imports = [
     "cra_clock.case -> cra_clock.case.*",
     "cra_clock.case.* -> cra_clock.case.*",
+]
+
+[[tool.importlinter.contracts]]
+name = "Import clock from cra_clock.clock, not its submodules"
+type = "forbidden"
+source_modules = ["cra_clock", "cra_clock.**", "tests.**"]
+as_packages = false
+forbidden_modules = [
+    "cra_clock.clock.rules",
+    "cra_clock.clock.status",
+]
+ignore_imports = [
+    "cra_clock.clock -> cra_clock.clock.*",
+    "cra_clock.clock.* -> cra_clock.clock.*",
 ]
 
 [[tool.importlinter.contracts]]

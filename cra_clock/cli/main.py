@@ -13,6 +13,7 @@ import typer
 from cra_clock.cli.draft import draft_command
 from cra_clock.cli.open import open_command
 from cra_clock.cli.record import record_app
+from cra_clock.cli.status import status_command
 from cra_clock.cli.validate import validate_command
 
 DISTRIBUTION = "cra-clock"
@@ -70,6 +71,9 @@ app.command("open", help="Open a case: write its case.yaml and print its ID.")(
     open_command
 )
 app.add_typer(record_app, name="record")
+app.command(
+    "status", help="Show every deadline, its state and the case flags."
+)(status_command)
 app.command(
     "draft",
     help="Write a report draft to reports/ and show it, missing fields first.",

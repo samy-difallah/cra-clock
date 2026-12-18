@@ -10,7 +10,7 @@ v28 to v30 (Particularly Exceptional Circumstances, filed on the SRP).
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from cra_clock.case import CaseFolder, retracted_seqs
+from cra_clock.case import CaseFolder, latest
 from cra_clock.models import FixAvailableEvent, Kind, Report, Requirement
 
 Getter = Callable[[CaseFolder], object]
@@ -101,13 +101,8 @@ def _fix_available(folder: CaseFolder) -> object:
     Returns:
         The ``at`` of that event, ``None`` when none is recorded.
     """
-    retracted = retracted_seqs(folder.events)
-    fixes = [
-        e
-        for e in folder.events
-        if isinstance(e, FixAvailableEvent) and e.seq not in retracted
-    ]
-    return fixes[-1].at if fixes else None
+    fix = latest(folder.events, lambda e: isinstance(e, FixAvailableEvent))
+    return None if fix is None else fix.at
 
 
 # In SRP order. Stages: early warning, notification, final report.

@@ -23,6 +23,13 @@ DISCLAIMER = (
 _TIMESTAMP = TypeAdapter(Timestamp)
 
 
+class Format(StrEnum):
+    """How a command shows its result."""
+
+    TABLE = "table"
+    JSON = "json"
+
+
 class ReportName(StrEnum):
     """A report, as the command line names it."""
 
@@ -70,6 +77,49 @@ By = Annotated[
 
 CaseId = Annotated[str, typer.Argument(metavar="CASE", help="The case ID.")]
 """The case argument, a folder name under the root."""
+
+
+AnyCase = Annotated[
+    str | None,
+    typer.Argument(metavar="CASE", help="The case ID; every case if omitted."),
+]
+"""The optional case argument of ``status`` and ``validate``."""
+
+
+def show_time(value: datetime) -> str:
+    """Show a time in UTC, then in the machine's zone.
+
+    Args:
+        value: An aware time.
+
+    Returns:
+        RFC 3339 in UTC, followed by the local time.
+    """
+    utc = _TIMESTAMP.dump_python(value, mode="json")
+    return f"{utc} ({value.astimezone():%Y-%m-%d %H:%M %z} local)"
+
+
+def case_paths(ctx: typer.Context, case: str | None) -> list[Path]:
+    """List the case folders a command reads.
+
+    Args:
+        ctx: The context, holding ``--root``.
+        case: The case ID; every folder under the root when ``None``.
+
+    Returns:
+        The folder of that case, or every case folder, sorted.
+    """
+    root = root_of(ctx)
+    if case is not None:
+        return [root / case]
+    if not root.is_dir():
+        return []
+    # Dot folders are not cases: a root kept in git holds .git.
+    return sorted(
+        path
+        for path in root.iterdir()
+        if path.is_dir() and not path.name.startswith(".")
+    )
 
 
 def root_of(ctx: typer.Context) -> Path:

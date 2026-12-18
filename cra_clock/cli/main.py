@@ -10,6 +10,7 @@ from typing import Annotated
 
 import typer
 
+from cra_clock.cli.csirt import csirt_command
 from cra_clock.cli.draft import draft_command
 from cra_clock.cli.open import open_command
 from cra_clock.cli.record import record_app
@@ -82,3 +83,6 @@ app.command(
     "validate",
     help="Check case files and timelines; print each problem found.",
 )(validate_command)
+app.command(
+    "csirt", help="Show the coordinating CSIRT of a case or a Member State."
+)(csirt_command)

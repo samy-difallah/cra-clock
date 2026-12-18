@@ -1,5 +1,7 @@
 """The rules of the case timeline, checked on every line appended."""
 
+from collections.abc import Callable
+
 from cra_clock.models import (
     Event,
     EventType,
@@ -29,6 +31,23 @@ def retracted_seqs(events: list[Event]) -> set[int]:
         The ``seq`` of every retracted event.
     """
     return {e.retracts for e in events if isinstance(e, RetractedEvent)}
+
+
+def latest(
+    events: list[Event], match: Callable[[Event], bool]
+) -> Event | None:
+    """Find the fact that wins: the latest matching event not retracted.
+
+    Args:
+        events: The timeline.
+        match: Whether an event records the fact looked for.
+
+    Returns:
+        That event, or ``None`` when the fact is not recorded.
+    """
+    retracted = retracted_seqs(events)
+    found = [e for e in events if match(e) and e.seq not in retracted]
+    return found[-1] if found else None
 
 
 def check_event(

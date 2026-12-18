@@ -166,6 +166,16 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "Import csirt from cra_clock.csirt, not its submodules"
+type = "forbidden"
+source_modules = ["cra_clock", "cra_clock.**", "tests.**"]
+as_packages = false
+forbidden_modules = ["cra_clock.csirt.lookup"]
+ignore_imports = [
+    "cra_clock.csirt -> cra_clock.csirt.*",
+]
+
+[[tool.importlinter.contracts]]
 name = "Import reports from cra_clock.reports, not its submodules"
 type = "forbidden"
 source_modules = ["cra_clock", "cra_clock.**", "tests.**"]

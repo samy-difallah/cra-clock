@@ -109,7 +109,7 @@ Rules:
 
 ### Status (output)
 
-Per case: `case_id`, `kind`, `title`, `aware_at`, `decision` (`reported`, `not_reported` or absent), `deadlines` (one per report, §4: `rule_id`, `report`, `trigger` (`aware_at`, `fix_available` or `notification_filed`), `trigger_at` (absent when waiting), `due_at` (absent when waiting), `state`, `remaining_seconds` (negative when overdue; absent when waiting or filed), `filed_at`, `missing`), `next` (the `rule_id` of the first open deadline, absent when none), `flags`.
+Per case: `case_id`, `kind`, `title`, `aware_at`, `decision` (`reported`, `not_reported` or absent), `deadlines` (one per report, §4: `rule_id`, `report`, `trigger` (`aware_at`, `fix_available` or `notification_filed`), `trigger_at` (absent when waiting), `due_at` (absent when waiting), `state`, `remaining_seconds` (whole seconds, rounded down, so negative when overdue; absent when waiting, filed or not required), `filed_at`, `missing`), `next` (the `rule_id` of the first deadline, in report order, that is `open`, `due_soon` or `overdue`; absent when none), `flags`.
 
 Status document: `schema_version`, `generated_at` (the `now` used), `cra_clock_version`, `cases` (sorted, §4).
 
@@ -204,17 +204,17 @@ Changing any of these constants is a breaking change of the clock and is called 
 
 | State | Condition |
 |---|---|
-| `waiting` | trigger not recorded |
+| `waiting` | trigger not recorded, decision not `not_reported`; a report filed before its trigger is recorded stays `waiting`, with its `filed_at`: without `due_at`, nothing shows it was on time |
 | `open` | not filed, `now` ≤ `due_at` − `DUE_SOON` |
 | `due_soon` | not filed, `due_at` − `DUE_SOON` < `now` ≤ `due_at`; **Provisional:** `DUE_SOON` = 6 hours |
 | `overdue` | not filed, `now` > `due_at` |
 | `filed_on_time` | filed at or before `due_at` |
 | `filed_late` | filed after `due_at` |
-| `not_required` | decision `not_reported`, not filed |
+| `not_required` | decision `not_reported`, not filed, whether or not the trigger is recorded |
 
 ### Flags
 
-Listed in this order: `decision_missing` (no decision recorded), `fix_not_recorded` (`vulnerability` case whose notification is filed but whose `fix_available` is not recorded), `fields_missing` (a required field of the next report to file has no value), `filed_late` (at least one report filed late).
+Listed in this order: `decision_missing` (no decision recorded), `fix_not_recorded` (`vulnerability` case whose notification is filed but whose `fix_available` is not recorded), `fields_missing` (a required field of the next report to file has no value; that report is the first, in report order, neither filed nor `not_required`, even while its deadline is `waiting`), `filed_late` (at least one report filed late).
 
 ### Sort order
 
@@ -230,7 +230,7 @@ Cases with an `overdue` deadline first, then by the `due_at` of their `next` dea
 - CLI (names may be refined during planning; conventions in §9):
   - `cra-clock open --kind vulnerability|incident --title TEXT --aware-at TIME [--vulnerability ID]...`: creates the case folder with a commented `case.yaml` template holding the given values, records the `opened` event and prints the case ID. Everything else is written in `case.yaml` by hand.
   - `cra-clock record CASE decision --reported|--not-reported --rationale TEXT [--at TIME] [--by NAME]`, `record CASE fix-available [--at TIME]`, `record CASE filed early-warning|notification|final-report [--at TIME] [--reference ID]`, `record CASE retract SEQ`: appends one event; `--at` defaults to now.
-  - `cra-clock status [CASE] [--format table|json]`: one case, or every case under the root.
+  - `cra-clock status [CASE] [--format table|json]`: one case, or every case under the root. A case that fails to load has its problems shown on stderr and the other cases are shown; `status` then exits `1`.
   - `cra-clock draft CASE early-warning|notification|final-report [--format table|json]`: writes the draft to `reports/` and shows it, missing fields first.
   - `cra-clock validate [CASE]`: checks case files and event logs against the contract, reporting every error with its file, line and field. Lines in `case.yaml` come from the positions PyYAML records while parsing with the safe loader.
   - `cra-clock csirt [CASE | --member-state CODE] [--format table|json]`: the coordinating CSIRT.
@@ -266,7 +266,7 @@ Only the exploitation check uses the network: it looks up the case's vulnerabili
 - **Version**: `-V/--version` prints `cra-clock <version>` and exits.
 - **Times**: `--at` and `--aware-at` take RFC 3339 with an offset (`2026-11-23T14:05:00+01:00`) or `Z`; a time without an offset is an error. Output shows UTC, the table also the local time of the machine.
 - **Output streams**: stdout holds only the result (table, JSON, case ID); warnings and logs go to stderr. The library logs through `logging`, under the `cra_clock` logger, and never configures handlers: the CLI does.
-- **Exit codes**: `0` success; `1` a check failed (`validate` found errors, `draft` left required fields missing); `2` usage error. **Provisional:** `status` exits `0` even when a deadline is overdue; an option such as `--fail-on overdue` may come later.
+- **Exit codes**: `0` success; `1` a check failed (`validate` found errors, `draft` left required fields missing, `status` could not load a case); `2` usage error. **Provisional:** `status` exits `0` even when a deadline is overdue; an option such as `--fail-on overdue` may come later.
 - **Disclaimer**: `status` and `draft` tables end with one line stating that cra-clock is not legal advice.
 
 ## 10. Roadmap

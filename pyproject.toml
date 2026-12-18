@@ -110,6 +110,7 @@ forbidden_modules = [
     "cra_clock.cli.open",
     "cra_clock.cli.options",
     "cra_clock.cli.record",
+    "cra_clock.cli.status",
     "cra_clock.cli.validate",
 ]
 ignore_imports = [

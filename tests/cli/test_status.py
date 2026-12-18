@@ -1,0 +1,103 @@
+"""Tests of the ``status`` command."""
+
+import json
+import re
+
+from rich.text import Text
+
+from cra_clock.cli import EXIT_PROBLEMS
+
+
+def _plain(output):
+    """Strip the terminal styles CI forces into Rich output."""
+    return Text.from_ansi(output).plain
+
+
+def _not_reported(invoke, case_id):
+    """Record a not-reported decision, which stops every deadline."""
+    result = invoke(
+        "record",
+        case_id,
+        "decision",
+        "--not-reported",
+        "--rationale",
+        "Not exploited.",
+        "--at",
+        "2026-11-23T15:00:00Z",
+    )
+    assert result.exit_code == 0, result.output
+
+
+def test_json_is_the_status_document_of_one_case(invoke, case_id):
+    """One case, every deadline stopped by the decision, exit 0."""
+    _not_reported(invoke, case_id)
+    result = invoke("status", case_id, "--format", "json")
+    assert result.exit_code == 0, result.output
+    document = json.loads(result.stdout)
+    assert document["schema_version"] == "0.1.0"
+    (case,) = document["cases"]
+    assert case["case_id"] == case_id
+    assert case["decision"] == "not_reported"
+    assert [d["state"] for d in case["deadlines"]] == [
+        "not_required",
+        "not_required",
+        "not_required",
+    ]
+    assert case["flags"] == []
+    assert "next" not in case
+
+
+def test_a_broken_case_does_not_hide_the_others(invoke, case_id):
+    """Its problems go to stderr, the rest is shown, then exit 1."""
+    (invoke.root / "2026-0009").mkdir()
+    (invoke.root / ".git").mkdir()
+    result = invoke("status", "--format", "json")
+    assert result.exit_code == EXIT_PROBLEMS
+    assert "2026-0009/case.yaml: cannot read" in result.stderr
+    cases = json.loads(result.stdout)["cases"]
+    assert [c["case_id"] for c in cases] == [case_id]
+
+
+def test_the_table_shows_states_and_ends_with_the_disclaimer(
+    invoke, case_id, monkeypatch
+):
+    """Overdue cases first, time left to the minute, the last line warns."""
+    # Wide enough that no cell wraps, so that text is found whole.
+    monkeypatch.setenv("COLUMNS", "250")
+    _not_reported(invoke, case_id)
+    opened = invoke(
+        "open",
+        "--kind",
+        "incident",
+        "--title",
+        "[bold]Intrusion[/bold]",
+        "--aware-at",
+        "2026-11-20T09:00:00Z",
+    )
+    filed = invoke(
+        "record",
+        opened.stdout.strip(),
+        "filed",
+        "early-warning",
+        "--at",
+        "2026-11-20T10:00:00Z",
+    )
+    assert filed.exit_code == 0, filed.output
+    result = invoke("status")
+    assert result.exit_code == 0, result.output
+    table = _plain(result.stdout)
+    assert table.index("[bold]Intrusion[/bold]") < table.index(case_id)
+    assert "filed on time" in table
+    assert "overdue" in table
+    assert "not required" in table
+    assert re.search(r"-\d+d \d\dh \d\dm", table)
+    assert "decision_missing, fields_missing" in table
+    assert "local" in table
+    assert table.splitlines()[-1].startswith("cra-clock is not legal advice")
+
+
+def test_an_empty_root_has_no_case(invoke):
+    """No root folder yet: an empty document, exit 0."""
+    result = invoke("status", "--format", "json")
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["cases"] == []

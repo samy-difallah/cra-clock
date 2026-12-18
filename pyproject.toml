@@ -151,6 +151,20 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "Import clock from cra_clock.clock, not its submodules"
+type = "forbidden"
+source_modules = ["cra_clock", "cra_clock.**", "tests.**"]
+as_packages = false
+forbidden_modules = [
+    "cra_clock.clock.rules",
+    "cra_clock.clock.status",
+]
+ignore_imports = [
+    "cra_clock.clock -> cra_clock.clock.*",
+    "cra_clock.clock.* -> cra_clock.clock.*",
+]
+
+[[tool.importlinter.contracts]]
 name = "Import reports from cra_clock.reports, not its submodules"
 type = "forbidden"
 source_modules = ["cra_clock", "cra_clock.**", "tests.**"]

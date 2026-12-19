@@ -20,7 +20,10 @@ from cra_clock.cli.validate import validate_command
 DISTRIBUTION = "cra-clock"
 DEFAULT_ROOT = Path("cases")
 
-app = typer.Typer(no_args_is_help=True, add_completion=False)
+# Plain help: since Typer 0.29, Rich help shows <bool> next to every flag.
+app = typer.Typer(
+    no_args_is_help=True, add_completion=False, rich_markup_mode=None
+)
 
 
 def print_version(value: bool) -> None:

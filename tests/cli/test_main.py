@@ -28,3 +28,15 @@ def test_no_arguments_shows_the_help():
     """Without arguments, the app shows its help instead of failing."""
     result = runner.invoke(app, [])
     assert "Usage" in result.output
+
+
+@pytest.mark.parametrize(
+    "command",
+    [[], ["open"], ["record", "2026-0001", "decision"], ["status"]],
+)
+def test_the_help_shows_no_type_next_to_flags(command):
+    """Plain help: Typer 0.29's Rich help adds ``<bool>`` to flags."""
+    result = runner.invoke(app, [*command, "--help"])
+    assert result.exit_code == 0, result.output
+    assert "--help" in result.output
+    assert "<bool>" not in result.output

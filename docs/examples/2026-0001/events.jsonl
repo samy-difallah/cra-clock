@@ -1,0 +1,5 @@
+{"seq":1,"type":"opened","at":"2026-11-23T14:20:00Z","recorded_at":"2026-11-23T14:20:00Z"}
+{"seq":2,"type":"decision","at":"2026-11-23T16:00:00Z","recorded_at":"2026-11-23T16:05:00Z","by":"PSIRT lead","reported":true,"rationale":"The researcher's proof of concept shows the flaw being exploited against version 4.2.0 in the wild."}
+{"seq":3,"type":"filed","at":"2026-11-24T09:30:00Z","recorded_at":"2026-11-24T09:35:00Z","report":"early_warning","reference":"SRP-1001"}
+{"seq":4,"type":"fix_available","at":"2026-11-25T09:00:00Z","recorded_at":"2026-11-25T09:10:00Z"}
+{"seq":5,"type":"filed","at":"2026-11-25T17:00:00Z","recorded_at":"2026-11-25T17:05:00Z","report":"notification","reference":"SRP-1001"}

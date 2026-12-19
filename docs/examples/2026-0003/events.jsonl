@@ -1,0 +1,2 @@
+{"seq":1,"type":"opened","at":"2026-11-30T08:30:00Z","recorded_at":"2026-11-30T08:30:00Z"}
+{"seq":2,"type":"decision","at":"2026-11-30T10:00:00Z","recorded_at":"2026-11-30T10:05:00Z","by":"PSIRT lead","reported":false,"rationale":"Triage found no sign of exploitation: the reported attack needs a debug build that was never released."}

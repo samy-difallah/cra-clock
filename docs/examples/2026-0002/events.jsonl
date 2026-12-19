@@ -1,0 +1,3 @@
+{"seq":1,"type":"opened","at":"2026-11-28T12:40:00Z","recorded_at":"2026-11-28T12:40:00Z"}
+{"seq":2,"type":"decision","at":"2026-11-28T18:00:00Z","recorded_at":"2026-11-28T18:05:00Z","by":"Security officer","reported":true,"rationale":"Signed releases were built on the encrypted servers, so product security may be affected."}
+{"seq":3,"type":"filed","at":"2026-11-29T15:30:00Z","recorded_at":"2026-11-29T15:35:00Z","report":"early_warning","reference":"SRP-1002"}

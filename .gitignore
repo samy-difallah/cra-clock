@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Drafts written by trying cra-clock on the example cases
+docs/examples/*/reports/

@@ -1,0 +1,43 @@
+# cra-clock case 2026-0001: written by people, never rewritten by cra-clock.
+# Field reference: https://github.com/samy-difallah/cra-clock/blob/main/docs/design.md#3-data-contract
+# Example: an actively exploited vulnerability, reported; the early warning
+# and the notification are filed, the fix is out, the final report is next.
+schema_version: 0.1.0
+id: 2026-0001
+kind: vulnerability
+title: Remote code execution in the update service
+aware_at: '2026-11-23T13:05:00Z'
+vulnerabilities:
+- CVE-2026-1234
+
+summary: >-
+  The update service of the fleet agent accepts unsigned update manifests,
+  so an attacker on the network path can run code as root on the device.
+occurred_at: '2026-11-22T21:40:00Z'
+source:
+  type: researcher
+  reference: Report received through the vulnerability disclosure form.
+manufacturer:
+  name: Example Devices
+  establishment:
+    basis: main_establishment
+    member_state: FR
+member_states: [BE, DE, FR, NL]
+product:
+  name: Fleet agent
+  version: 4.0.0 to 4.2.0
+  type: default
+  end_of_support: false
+  components: [updater]
+details:
+  measure_expected_shortly: already_exists
+  user_action: Block outbound traffic from the agent to any host but the official update server.
+  sensitivity: Exploit details are shared with the CSIRT only.
+  measures_taken: Version 4.2.1 checks the manifest signature before any download.
+  user_measures: Update the agent to 4.2.1, or block its update traffic until then.
+  attack_vector: Network, adjacent to the device.
+  general_information: The updater trusted the manifest served over plain HTTP and ran the installer it pointed to.
+  update_details: Version 4.2.1, released on 25 November 2026, rejects unsigned manifests and moves the download to HTTPS.
+  severity: Critical; CVSS 4.0 base score 9.3.
+  impact: Full control of the device, including the credentials it stores.
+  malicious_actor: Unknown; the exploitation came from rented hosting addresses.

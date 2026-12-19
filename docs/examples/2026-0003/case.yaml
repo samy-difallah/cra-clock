@@ -1,0 +1,19 @@
+# cra-clock case 2026-0003: written by people, never rewritten by cra-clock.
+# Field reference: https://github.com/samy-difallah/cra-clock/blob/main/docs/design.md#3-data-contract
+# Example: a vulnerability recorded as not reported, with the rationale of
+# that decision in events.jsonl; no deadline runs any more.
+schema_version: 0.1.0
+id: 2026-0003
+kind: vulnerability
+title: Path traversal in the log viewer
+aware_at: '2026-11-30T08:00:00Z'
+
+summary: A crafted file name lets the log viewer read files outside the log folder.
+source:
+  type: scanner
+manufacturer:
+  name: Example Devices
+member_states: [FR]
+product:
+  name: Fleet agent
+  version: 4.2.1

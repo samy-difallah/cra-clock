@@ -1,4 +1,6 @@
-# cra-clock
+<h1 align="center">cra-clock</h1>
+
+<p align="center"><a href="https://pypi.org/project/cra-clock/"><img src="https://img.shields.io/pypi/v/cra-clock" alt="PyPI version"></a> <a href="https://pypi.org/project/cra-clock/"><img src="https://img.shields.io/pypi/pyversions/cra-clock" alt="Python versions"></a> <a href="https://github.com/samy-difallah/cra-clock/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/samy-difallah/cra-clock/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a> <a href="https://github.com/samy-difallah/cra-clock/blob/main/LICENSE"><img src="https://img.shields.io/github/license/samy-difallah/cra-clock" alt="License"></a></p>
 
 Open-source case manager for EU Cyber Resilience Act Article 14 reporting: tracks every deadline from the moment you become aware, drafts the reports field by field as ENISA's reporting platform expects them, and keeps the evidence.
 

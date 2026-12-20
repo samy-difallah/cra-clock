@@ -4,9 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cra-clock"
-# 0.0.0 until the first release: the release step sets the version from
-# git cliff --bumped-version, which starts at initial_tag (v0.1.0).
-version = "0.0.0"
+# Set by each release step from git cliff --bumped-version.
+version = "0.1.0"
 description = "Open-source case management for EU Cyber Resilience Act Article 14 reporting: deadlines, report drafts and evidence."
 readme = "README.md"
 requires-python = ">=3.12"

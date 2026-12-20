@@ -64,10 +64,6 @@ def test_status_table_ends_with_the_disclaimer(invoke):
     assert output.rstrip().splitlines()[-1].startswith(DISCLAIMER_START)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="at 80 columns the status table cuts case IDs and rule IDs",
-)
 def test_status_table_shows_case_ids_and_rule_ids_whole(invoke):
     """Every case and deadline can be told apart in a narrow terminal."""
     output = _plain(invoke("status").stdout)

@@ -18,7 +18,7 @@ from cra_clock.cli.options import (
     show_time,
 )
 from cra_clock.clock import compute_status, status_document
-from cra_clock.models import CaseStatus, State, StatusDocument
+from cra_clock.models import CaseStatus, State
 
 STATE_STYLES = {
     State.OVERDUE: "bold red",
@@ -62,50 +62,61 @@ def status_command(
     if output_format is Format.JSON:
         typer.echo(document.model_dump_json(indent=2))
     else:
-        Console().print(_table(document))
+        console = Console()
+        console.print(Text(f"Status at {show_time(document.generated_at)}"))
+        for status in document.cases:
+            console.print(_heading(status), _table(status))
         typer.echo(DISCLAIMER)
     if failed:
         raise typer.Exit(EXIT_PROBLEMS)
 
 
-def _table(document: StatusDocument) -> Table:
-    """Lay out the status: one row per deadline, cases in status order.
+def _heading(status: CaseStatus) -> Text:
+    """Name a case above its table, so its ID and title are never cut.
 
     Args:
-        document: The status document.
+        status: The status of the case.
+
+    Returns:
+        The case ID, its title and its flags, as plain text.
+    """
+    heading = f"{status.case_id}  {status.title}"
+    if status.flags:
+        heading += f"  [{', '.join(status.flags)}]"
+    return Text(heading, style="bold")
+
+
+def _table(status: CaseStatus) -> Table:
+    """Lay out the deadlines of one case, in report order.
+
+    Rule IDs never wrap, and times fold instead of losing characters:
+    in a narrow terminal every value stays whole, if on several lines.
+
+    Args:
+        status: The status of the case.
 
     Returns:
         The table, values as plain text, never as Rich markup.
     """
-    table = Table(title=f"Status at {show_time(document.generated_at)}")
-    for column in (
-        "Case",
-        "Deadline",
-        "State",
-        "Due",
-        "Remaining",
-        "Filed",
-        "Missing",
-    ):
-        table.add_column(column)
-    for status in document.cases:
-        about = [status.case_id, status.title]
-        if status.flags:
-            about.append(", ".join(status.flags))
-        for index, deadline in enumerate(status.deadlines):
-            table.add_row(
-                Text("\n".join(about) if index == 0 else ""),
-                Text(deadline.rule_id),
-                Text(
-                    deadline.state.replace("_", " "),
-                    style=STATE_STYLES.get(deadline.state, ""),
-                ),
-                Text(_time(deadline.due_at)),
-                Text(_remaining(deadline.remaining_seconds)),
-                Text(_time(deadline.filed_at)),
-                Text(" ".join(deadline.missing)),
-                end_section=index == len(status.deadlines) - 1,
-            )
+    table = Table()
+    table.add_column("Deadline", no_wrap=True)
+    table.add_column("State")
+    table.add_column("Due", overflow="fold")
+    table.add_column("Remaining")
+    table.add_column("Filed", overflow="fold")
+    table.add_column("Missing")
+    for deadline in status.deadlines:
+        table.add_row(
+            Text(deadline.rule_id),
+            Text(
+                deadline.state.replace("_", " "),
+                style=STATE_STYLES.get(deadline.state, ""),
+            ),
+            Text(_time(deadline.due_at)),
+            Text(_remaining(deadline.remaining_seconds)),
+            Text(_time(deadline.filed_at)),
+            Text(" ".join(deadline.missing)),
+        )
     return table
 
 
@@ -116,9 +127,9 @@ def _time(value: datetime | None) -> str:
         value: The time, or ``None``.
 
     Returns:
-        UTC then local time, or an empty cell.
+        UTC then local time on the next line, or an empty cell.
     """
-    return "" if value is None else show_time(value)
+    return "" if value is None else show_time(value, sep="\n")
 
 
 def _remaining(seconds: int | None) -> str:

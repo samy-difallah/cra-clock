@@ -1,0 +1,199 @@
+{
+  "source_url": "https://www.enisa.europa.eu/topics/product-security/vulnerability-services/eu-incident-response-and-cyber-crisis-management/single-reporting-platform-srp/list-of-csirts-designated-as-coordinators",
+  "names_source_url": "https://csirtsnetwork.eu/csirt-minisite/@teams",
+  "retrieved_at": "2026-12-18",
+  "csirts": [
+    {
+      "member_state": "AT",
+      "name": "Computer Emergency Response Team Austria",
+      "websites": [
+        "https://www.cert.at/de/ueber-uns/kontakt/",
+        "https://www.cert.at/en/about-us/contact/"
+      ]
+    },
+    {
+      "member_state": "BE",
+      "name": "Cybersecurity Centre Belgium",
+      "websites": [
+        "https://ccb.belgium.be/contacts"
+      ]
+    },
+    {
+      "member_state": "BG",
+      "name": "CERT Bulgaria",
+      "websites": [
+        "https://www.govcert.bg/en/contact-us/"
+      ]
+    },
+    {
+      "member_state": "CY",
+      "name": "National CSIRT-CY",
+      "websites": [
+        "https://www.csirt.cy/en/contact-us"
+      ]
+    },
+    {
+      "member_state": "CZ",
+      "name": "Government CERT of the Czech Republic",
+      "websites": [
+        "https://nukib.gov.cz/cs/kontakty/"
+      ]
+    },
+    {
+      "member_state": "DE",
+      "name": "CERT-Bund",
+      "websites": [
+        "https://www.bsi.bund.de/CERT-Bund/",
+        "https://www.bsi.bund.de/EN/CERT-Bund/"
+      ]
+    },
+    {
+      "member_state": "DK",
+      "name": "Danish Defence Intelligence Service (formerly CFCS)",
+      "websites": [
+        "https://www.fe-ddis.dk/da/arbejdsomrade-a/Cybertruslen/"
+      ]
+    },
+    {
+      "member_state": "EE",
+      "name": "CERT Estonia",
+      "websites": [
+        "https://www.ria.ee/en/cyber-security/handling-cyber-incidents-cert-ee"
+      ]
+    },
+    {
+      "member_state": "ES",
+      "name": "INCIBE-CERT",
+      "websites": [
+        "https://www.incibe.es/incibe-cert/sobre-incibe-cert/notificaciones-vulnerabilidades-incidentes-CRA",
+        "https://www.incibe.es/en/incibe-cert/about-us/reporting-vulnerabilities-incidents-CRA"
+      ]
+    },
+    {
+      "member_state": "FI",
+      "name": "National Cyber Security Centre Finland",
+      "websites": [
+        "https://www.kyberturvallisuuskeskus.fi/en/contact-us/contact"
+      ]
+    },
+    {
+      "member_state": "FR",
+      "name": "CERT-FR",
+      "websites": [
+        "https://www.cert.ssi.gouv.fr/contact-us/"
+      ]
+    },
+    {
+      "member_state": "GR",
+      "name": "National Cyber Security Authority (GR) CSIRT",
+      "websites": [
+        "https://cyber.gov.gr/el-csirt/"
+      ]
+    },
+    {
+      "member_state": "HR",
+      "name": "National Cyber Security Centre Croatia",
+      "websites": [
+        "https://ncsc.hr/hr/kontakt"
+      ]
+    },
+    {
+      "member_state": "HU",
+      "name": "National Cyber Security Center of Hungary",
+      "websites": [
+        "https://ncsc.gov.hu"
+      ]
+    },
+    {
+      "member_state": "IE",
+      "name": "National Cyber Security Centre (IE) (formerly NCSC (IE))",
+      "websites": [
+        "https://www.ncsc.gov.ie/cra/"
+      ]
+    },
+    {
+      "member_state": "IT",
+      "name": "Computer Security Incident Response Team - Italia",
+      "websites": [
+        "https://www.acn.gov.it/portale/csirt-italia/chi-siamo"
+      ]
+    },
+    {
+      "member_state": "LT",
+      "name": "National Cert of Lithuania - CERT-LT",
+      "websites": [
+        "https://www.nksc.lt/kontaktai.html"
+      ]
+    },
+    {
+      "member_state": "LU",
+      "name": "Computer Incident Response Center Luxembourg",
+      "websites": [
+        "https://www.circl.lu/pub/coordinated-vulnerability-disclosure/"
+      ]
+    },
+    {
+      "member_state": "LV",
+      "name": "Information Technologies Security Incident Response Institution (CERT.LV)",
+      "websites": [
+        "https://cert.lv/uploads/par-mums/RFC_2350_CERT-LV_21072025.pdf"
+      ]
+    },
+    {
+      "member_state": "MT",
+      "name": "MT-CSIRT",
+      "websites": [
+        "https://www.mita.gov.mt"
+      ]
+    },
+    {
+      "member_state": "NL",
+      "name": "Nationaal Cyber Security Centrum",
+      "websites": [
+        "https://www.ncsc.nl/contact"
+      ]
+    },
+    {
+      "member_state": "PL",
+      "name": "CERT POLSKA",
+      "websites": [
+        "https://cert.pl/en/cvd/"
+      ]
+    },
+    {
+      "member_state": "PT",
+      "name": "CERT.PT",
+      "websites": [
+        "https://www.cncs.gov.pt/pt/certpt/rfc-2350"
+      ]
+    },
+    {
+      "member_state": "RO",
+      "name": "Romanian National Cyber Security Directorate",
+      "websites": [
+        "https://www.dnsc.ro/contact"
+      ]
+    },
+    {
+      "member_state": "SE",
+      "name": "CERT-SE part of NCSC-SE at FRA",
+      "websites": [
+        "https://cert.se/rapportera/"
+      ]
+    },
+    {
+      "member_state": "SI",
+      "name": "Slovenian Computer Emergency Response Team",
+      "websites": [
+        "https://www.cert.si/en/about-si-cert/"
+      ]
+    },
+    {
+      "member_state": "SK",
+      "name": "SK-CERT",
+      "websites": [
+        "https://www.sk-cert.sk"
+      ]
+    }
+  ]
+}

@@ -1,2 +1,73 @@
-# cra-clock
+<h1 align="center">cra-clock</h1>
+
+<p align="center"><a href="https://pypi.org/project/cra-clock/"><img src="https://img.shields.io/pypi/v/cra-clock" alt="PyPI version"></a> <a href="https://pypi.org/project/cra-clock/"><img src="https://img.shields.io/pypi/pyversions/cra-clock" alt="Python versions"></a> <a href="https://github.com/samy-difallah/cra-clock/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/samy-difallah/cra-clock/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a> <a href="https://github.com/samy-difallah/cra-clock/blob/main/LICENSE"><img src="https://img.shields.io/github/license/samy-difallah/cra-clock" alt="License"></a></p>
+
 Open-source case manager for EU Cyber Resilience Act Article 14 reporting: tracks every deadline from the moment you become aware, drafts the reports field by field as ENISA's reporting platform expects them, and keeps the evidence.
+
+cra-clock is not legal advice: it records the decisions people make and never decides whether a case must be reported.
+
+## Installation
+
+cra-clock needs Python 3.12 or later:
+
+```sh
+pip install cra-clock
+```
+
+It runs offline: no command makes a network request.
+
+## Usage
+
+A case is a folder under `./cases` (change it with `--root DIR`, given before the command): `case.yaml`, written by people, describes the case; `events.jsonl`, written only by cra-clock and append-only, records what happened and when. Keep the folder in git.
+
+```sh
+# Open a case: prints its ID and writes a commented case.yaml to fill in by hand.
+cra-clock open --kind vulnerability --title "Remote code execution in the update service" \
+  --aware-at 2026-11-23T14:05:00+01:00 --vulnerability CVE-2026-1234
+
+# Record what happens; --at defaults to now.
+cra-clock record 2026-0001 decision --reported --rationale "Exploited in the wild."
+cra-clock record 2026-0001 filed early-warning --reference SRP-42
+cra-clock record 2026-0001 fix-available --at 2026-11-25T09:00:00Z
+cra-clock record 2026-0001 filed notification
+
+# A wrong event is never edited: retract it by its seq, then record the right one.
+cra-clock record 2026-0001 retract 4
+
+# Draft a report field by field, as the reporting platform asks for it: written to
+# reports/early-warning.json and shown with the missing required fields first.
+cra-clock draft 2026-0001 early-warning
+cra-clock draft 2026-0001 final-report --format json
+
+# Every deadline of every case, overdue cases first; or one case, as JSON.
+cra-clock status
+cra-clock status 2026-0001 --format json
+
+# Check every case against the data contract: each problem with its file, line and field.
+cra-clock validate
+
+# The coordinating CSIRT: from the case's manufacturer.establishment, or for a Member State.
+cra-clock csirt 2026-0001
+cra-clock csirt --member-state GR --format json
+```
+
+Three example cases show a vulnerability with its final report next, an incident whose notification is due soon with required fields missing, and a case recorded as not reported: see [`docs/examples/`](https://github.com/samy-difallah/cra-clock/tree/main/docs/examples), and try `cra-clock --root docs/examples status`. Their deadlines fall in late 2026, so run today their unfiled deadlines show as overdue; the tests show them as of 1 December 2026, 09:00 UTC.
+
+Times are RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. Reports are recorded in the order the reporting platform takes them: early warning, notification, final report. Fill in `case.yaml` by hand and run `draft` again until no required field is missing. `validate` exits with code 1 when it finds a problem, `draft` when a required field is still missing (the draft is written all the same), `record` when it refuses an event, and `status` when a case cannot be loaded (the other cases are shown all the same); an overdue deadline does not change the exit code.
+
+Deadlines are computed from the recorded facts only: the early warning is due 24 hours and the notification 72 hours after `aware_at`; the final report 14 days after the `fix-available` event for a vulnerability, and one calendar month after the filed notification for an incident. Periods are exact durations, never extended past a weekend or holiday. A deadline whose trigger is not recorded is `waiting`; a `--not-reported` decision turns every unfiled deadline into `not_required`. `status` also flags what a case still lacks: a decision, the fix date, required fields of the next report to file, or a report filed late.
+
+The coordinating CSIRT is the one of the Member State recorded in `manufacturer.establishment` (`basis` and `member_state`, the outcome of the Article 14(7) choice, which cra-clock never makes); `csirt CASE` exits with code 1 when the case does not record it. The bundled table has one CSIRT per EU Member State: the Member States and their websites come from ENISA's list of CSIRTs designated as coordinators, and the names from the CSIRTs Network member list; `csirt` shows both sources and the retrieval date. The reporting platform pre-fills the coordinator: `csirt` lets you check it before filing. Member States are ISO 3166-1 alpha-2 codes, so Greece is `GR`, not `EL`.
+
+## Data contract
+
+JSON Schemas describe the case file (`case.yaml`), the event lines (`events.jsonl`), the report drafts and the status document: see [`schemas/`](https://github.com/samy-difallah/cra-clock/tree/main/schemas). Report fields follow version 1.7 of ENISA's Single Reporting Platform glossary.
+
+## Roadmap
+
+Each milestone ships as one release series.
+
+- **v0.1**: case folders and events, deadlines and status, report drafts with validation, CSIRT lookup.
+- **v0.2** (planned): evidence for an auditor, with a hash chain over the events, an exploitation check against CISA KEV and the EUVD exploited list (only when asked), and an audit export.
+- **v0.3** (planned): copy-ready text laid out like the reporting platform's form, a draft of the user notice (Article 14(8)), several products per case.
+- **v0.4** (planned): reminders by email or chat, and import of cases from CSV or JSON.

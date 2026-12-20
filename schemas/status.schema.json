@@ -1,0 +1,218 @@
+{
+  "$defs": {
+    "CaseStatus": {
+      "additionalProperties": false,
+      "description": "The status of one case: its decision, deadlines and flags.",
+      "properties": {
+        "case_id": {
+          "pattern": "^\\d{4}-\\d{4}$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "aware_at": {
+          "format": "date-time",
+          "title": "Aware At",
+          "type": "string"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision"
+        },
+        "deadlines": {
+          "items": {
+            "$ref": "#/$defs/Deadline"
+          },
+          "title": "Deadlines",
+          "type": "array"
+        },
+        "next": {
+          "$ref": "#/$defs/RuleId",
+          "title": "Next"
+        },
+        "flags": {
+          "items": {
+            "$ref": "#/$defs/Flag"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "case_id",
+        "kind",
+        "title",
+        "aware_at",
+        "deadlines",
+        "flags"
+      ],
+      "title": "CaseStatus",
+      "type": "object"
+    },
+    "Deadline": {
+      "additionalProperties": false,
+      "description": "One report's deadline; times absent while ``waiting``.",
+      "properties": {
+        "rule_id": {
+          "$ref": "#/$defs/RuleId"
+        },
+        "report": {
+          "$ref": "#/$defs/Report"
+        },
+        "trigger": {
+          "$ref": "#/$defs/Trigger"
+        },
+        "trigger_at": {
+          "format": "date-time",
+          "title": "Trigger At",
+          "type": "string"
+        },
+        "due_at": {
+          "format": "date-time",
+          "title": "Due At",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/State"
+        },
+        "remaining_seconds": {
+          "title": "Remaining Seconds",
+          "type": "integer"
+        },
+        "filed_at": {
+          "format": "date-time",
+          "title": "Filed At",
+          "type": "string"
+        },
+        "missing": {
+          "items": {
+            "pattern": "^[vi]?\\d+a?$",
+            "type": "string"
+          },
+          "title": "Missing",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rule_id",
+        "report",
+        "trigger",
+        "state",
+        "missing"
+      ],
+      "title": "Deadline",
+      "type": "object"
+    },
+    "Decision": {
+      "description": "The recorded decision on whether the case is reported.",
+      "enum": [
+        "reported",
+        "not_reported"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "Flag": {
+      "description": "What a case still lacks, in the order the status lists them.",
+      "enum": [
+        "decision_missing",
+        "fix_not_recorded",
+        "fields_missing",
+        "filed_late"
+      ],
+      "title": "Flag",
+      "type": "string"
+    },
+    "Kind": {
+      "description": "What the case reports: field 1 of the SRP.",
+      "enum": [
+        "vulnerability",
+        "incident"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "Report": {
+      "description": "The three reports of a case, in filing order.",
+      "enum": [
+        "early_warning",
+        "notification",
+        "final_report"
+      ],
+      "title": "Report",
+      "type": "string"
+    },
+    "RuleId": {
+      "description": "The deadline rules of \u00a74 of the design.",
+      "enum": [
+        "early_warning.24h",
+        "notification.72h",
+        "final_report.vulnerability.14d",
+        "final_report.incident.1m"
+      ],
+      "title": "RuleId",
+      "type": "string"
+    },
+    "State": {
+      "description": "The state of a deadline at a given time.",
+      "enum": [
+        "waiting",
+        "open",
+        "due_soon",
+        "overdue",
+        "filed_on_time",
+        "filed_late",
+        "not_required"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "Trigger": {
+      "description": "The recorded fact that starts a deadline.",
+      "enum": [
+        "aware_at",
+        "fix_available",
+        "notification_filed"
+      ],
+      "title": "Trigger",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The status of every case, computed at ``generated_at``.",
+  "properties": {
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "cra_clock_version": {
+      "title": "Cra Clock Version",
+      "type": "string"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/CaseStatus"
+      },
+      "title": "Cases",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "generated_at",
+    "cra_clock_version",
+    "cases"
+  ],
+  "title": "StatusDocument",
+  "type": "object"
+}

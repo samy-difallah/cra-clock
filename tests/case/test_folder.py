@@ -1,0 +1,254 @@
+"""Tests of opening and loading case folders."""
+
+import shutil
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+import yaml
+
+from cra_clock.case import (
+    CASE_FILE,
+    EVENTS_FILE,
+    CaseError,
+    load_case,
+    open_case,
+)
+from cra_clock.models import Kind
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _open(root, now, aware_at="2026-11-23T14:05:00+01:00", **kwargs):
+    """Open a vulnerability case with a default title."""
+    return open_case(
+        root,
+        kwargs.pop("kind", Kind.VULNERABILITY),
+        kwargs.pop("title", "A title"),
+        datetime.fromisoformat(aware_at),
+        now,
+        **kwargs,
+    )
+
+
+def _problems(error):
+    """Return each problem as ``(file name, line, field, message)``."""
+    return [
+        (p.file.name if p.file else None, p.line, p.field, p.message)
+        for p in error.value.problems
+    ]
+
+
+def test_open_case_writes_the_case_file_and_the_opened_event(
+    vulnerability, root
+):
+    """The folder holds both files; the timeline starts with opened."""
+    assert vulnerability.path == root / "2026-0001"
+    assert vulnerability.case.aware_at.isoformat() == (
+        "2026-11-23T13:05:00+00:00"
+    )
+    assert vulnerability.case.vulnerabilities == ["CVE-2026-1234"]
+    assert (vulnerability.path / EVENTS_FILE).read_text() == (
+        '{"seq":1,"type":"opened","at":"2026-11-23T14:00:00Z",'
+        '"recorded_at":"2026-11-23T14:00:00Z"}\n'
+    )
+
+
+@pytest.mark.parametrize("fixture", ["vulnerability", "incident"])
+def test_an_opened_case_loads_back_unchanged(fixture, request):
+    """The template reads back as the case and events open returned."""
+    folder = request.getfixturevalue(fixture)
+    assert load_case(folder.path) == folder
+
+
+def test_the_template_hints_the_details_of_its_kind_only(
+    vulnerability, incident
+):
+    """Each kind's template hints its own details, commented out."""
+    vulnerable = (vulnerability.path / CASE_FILE).read_text()
+    intrusion = (incident.path / CASE_FILE).read_text()
+    assert '#   update_details: ""' in vulnerable
+    assert "initial_assessment" not in vulnerable
+    assert '#   initial_assessment: ""' in intrusion
+    assert "update_details" not in intrusion
+    assert "vulnerabilities" not in intrusion
+
+
+def test_a_case_without_vulnerabilities_hints_them(root, now):
+    """A vulnerability case opened without IDs gets a commented hint."""
+    folder = _open(root, now)
+    assert "# vulnerabilities: []" in (folder.path / CASE_FILE).read_text()
+
+
+def test_the_given_values_are_quoted_safely(root, now):
+    """A title with YAML syntax in it reads back as written."""
+    title = "RCE: in 'update' # not a comment"
+    folder = _open(root, now, title=title)
+    assert load_case(folder.path).case.title == title
+
+
+def test_case_ids_follow_on_within_their_year(root, now):
+    """The next ID follows the highest of the year, other years aside."""
+    root.mkdir()
+    (root / "2026-0007").mkdir()
+    (root / "2025-0012").mkdir()
+    (root / "notes.txt").write_text("")
+    assert _open(root, now).path.name == "2026-0008"
+    assert _open(root, now).path.name == "2026-0009"
+    assert _open(root, now, "2025-06-01T00:00:00Z").path.name == "2025-0013"
+
+
+@pytest.mark.parametrize(
+    ("aware_at", "case_id"),
+    [
+        ("2027-01-01T00:30:00+01:00", "2026-0001"),
+        ("2026-12-31T23:30:00-01:00", "2027-0001"),
+    ],
+)
+def test_the_case_id_takes_the_utc_year(root, now, aware_at, case_id):
+    """Around New Year, the year is the one of ``aware_at`` in UTC."""
+    assert _open(root, now, aware_at).path.name == case_id
+
+
+def test_a_year_without_free_ids_is_an_error(root, now):
+    """After 9999 cases in a year, open refuses rather than overflow."""
+    root.mkdir()
+    (root / "2026-9999").mkdir()
+    with pytest.raises(CaseError, match="every case ID of 2026 is taken"):
+        _open(root, now)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "field"),
+    [
+        ({"title": "x" * 256}, "title"),
+        ({"kind": Kind.INCIDENT, "vulnerabilities": ["CVE-2026-1"]}, None),
+        ({"vulnerabilities": ["GHSA-1234"]}, "vulnerabilities.0"),
+        ({"aware_at": "2026-11-23T14:05:00"}, "aware_at"),
+    ],
+)
+def test_invalid_values_write_nothing(root, now, kwargs, field):
+    """Values that break the contract are reported; no folder is made."""
+    with pytest.raises(CaseError) as error:
+        _open(root, now, **kwargs)
+    assert [p.field for p in error.value.problems] == [field]
+    assert not root.exists()
+
+
+def test_load_case_reports_every_problem_with_file_line_and_field():
+    """All problems of both files come at once, in line order."""
+    with pytest.raises(CaseError) as error:
+        load_case(FIXTURES / "2026-0001")
+    assert _problems(error) == [
+        ("case.yaml", 7, "colour", "Extra inputs are not permitted"),
+        ("case.yaml", 8, "product.version", "Field required"),
+        (
+            "case.yaml",
+            12,
+            "member_states.1",
+            "'XX' is not the ISO code of an EU Member State",
+        ),
+        ("case.yaml", 13, "title", "duplicate key"),
+        ("events.jsonl", 2, "seq", "must be the line number, 2"),
+        (
+            "events.jsonl",
+            3,
+            "report",
+            "Input should be 'early_warning', 'notification' or "
+            "'final_report'",
+        ),
+        (
+            "events.jsonl",
+            4,
+            None,
+            "invalid JSON: Unterminated string starting at",
+        ),
+    ]
+
+
+def test_a_folder_named_after_another_case_is_an_error(vulnerability):
+    """The folder name and the ``id`` field must agree."""
+    moved = vulnerability.path.with_name("2026-0002")
+    shutil.copytree(vulnerability.path, moved)
+    with pytest.raises(CaseError) as error:
+        load_case(moved)
+    assert _problems(error) == [
+        ("case.yaml", 4, "id", "must match the folder name '2026-0002'")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        ("", (None, None, "Input should be a valid dictionary")),
+        ("[1, 2]", (1, None, "Input should be a valid dictionary")),
+        ("title: [unclosed\n", (2, None, "invalid YAML")),
+        ("id: a\n---\nid: b\n", (2, None, "invalid YAML")),
+        ("loop: &a [*a]\n", (1, "loop", "Extra inputs are not permitted")),
+    ],
+)
+def test_a_broken_case_file_is_reported(vulnerability, text, problem):
+    """Empty, non-mapping, unparsable or cyclic files are problems."""
+    (vulnerability.path / CASE_FILE).write_text(text)
+    with pytest.raises(CaseError) as error:
+        load_case(vulnerability.path)
+    assert any(
+        (name, line, field) == ("case.yaml", *problem[:2])
+        and message.startswith(problem[2])
+        for name, line, field, message in _problems(error)
+    )
+
+
+def test_a_case_file_that_is_not_utf8_is_reported(vulnerability):
+    """Bytes that are not UTF-8 are a problem, not a crash."""
+    (vulnerability.path / CASE_FILE).write_bytes(b"title: \xff\n")
+    with pytest.raises(CaseError, match="not UTF-8 text"):
+        load_case(vulnerability.path)
+
+
+def test_missing_files_are_reported(tmp_path):
+    """A folder without its files reports both."""
+    folder = tmp_path / "2026-0001"
+    folder.mkdir()
+    with pytest.raises(CaseError) as error:
+        load_case(folder)
+    assert [(p.file.name, p.message) for p in error.value.problems] == [
+        ("case.yaml", "cannot read: No such file or directory"),
+        ("events.jsonl", "cannot read: No such file or directory"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("content", "line", "message"),
+    [
+        (b"", None, "the first event must be opened"),
+        (b"\xff\n", None, "not UTF-8 text"),
+        (b"\n", 1, "invalid JSON: Expecting value"),
+    ],
+)
+def test_a_broken_events_file_is_reported(
+    vulnerability, content, line, message
+):
+    """An empty, non-UTF-8 or blank-line timeline is a problem."""
+    (vulnerability.path / EVENTS_FILE).write_bytes(content)
+    with pytest.raises(CaseError) as error:
+        load_case(vulnerability.path)
+    assert _problems(error) == [("events.jsonl", line, None, message)]
+
+
+def test_events_are_checked_even_when_the_case_file_is_broken(
+    vulnerability,
+):
+    """A broken case file does not hide the problems of the timeline."""
+    case_file = vulnerability.path / CASE_FILE
+    data = yaml.safe_load(case_file.read_text())
+    del data["title"]
+    case_file.write_text(yaml.safe_dump(data))
+    with (vulnerability.path / EVENTS_FILE).open("a") as events:
+        events.write("{}\n")
+    with pytest.raises(CaseError) as error:
+        load_case(vulnerability.path)
+    assert [p.file.name for p in error.value.problems] == [
+        "case.yaml",
+        "events.jsonl",
+    ]

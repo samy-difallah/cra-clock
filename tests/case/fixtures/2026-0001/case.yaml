@@ -1,0 +1,13 @@
+# A case file with one error of each kind, at known lines.
+schema_version: 0.1.0
+id: 2026-0001
+kind: vulnerability
+title: Remote code execution in the update service
+aware_at: 2026-11-23T13:05:00Z
+colour: red
+product:
+  name: updater
+member_states:
+  - FR
+  - XX
+title: Remote code execution, again

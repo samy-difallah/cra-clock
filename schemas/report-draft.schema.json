@@ -1,0 +1,136 @@
+{
+  "$defs": {
+    "DraftField": {
+      "additionalProperties": false,
+      "description": "One SRP field of a draft; ``value`` absent when not provided.",
+      "properties": {
+        "srp_id": {
+          "pattern": "^[vi]?\\d+a?$",
+          "title": "Srp Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "requirement": {
+          "$ref": "#/$defs/Requirement"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "srp_id",
+        "name",
+        "requirement"
+      ],
+      "title": "DraftField",
+      "type": "object"
+    },
+    "Kind": {
+      "description": "What the case reports: field 1 of the SRP.",
+      "enum": [
+        "vulnerability",
+        "incident"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "Report": {
+      "description": "The three reports of a case, in filing order.",
+      "enum": [
+        "early_warning",
+        "notification",
+        "final_report"
+      ],
+      "title": "Report",
+      "type": "string"
+    },
+    "Requirement": {
+      "description": "How the SRP treats a field at a given stage.",
+      "enum": [
+        "required",
+        "optional",
+        "required_if_available",
+        "copied"
+      ],
+      "title": "Requirement",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A report draft: every field of its stage and kind, in SRP order.",
+  "properties": {
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "case_id": {
+      "pattern": "^\\d{4}-\\d{4}$",
+      "title": "Case Id",
+      "type": "string"
+    },
+    "report": {
+      "$ref": "#/$defs/Report"
+    },
+    "kind": {
+      "$ref": "#/$defs/Kind"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "cra_clock_version": {
+      "title": "Cra Clock Version",
+      "type": "string"
+    },
+    "srp_glossary_version": {
+      "title": "Srp Glossary Version",
+      "type": "string"
+    },
+    "fields": {
+      "items": {
+        "$ref": "#/$defs/DraftField"
+      },
+      "title": "Fields",
+      "type": "array"
+    },
+    "missing": {
+      "items": {
+        "pattern": "^[vi]?\\d+a?$",
+        "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "case_id",
+    "report",
+    "kind",
+    "generated_at",
+    "cra_clock_version",
+    "srp_glossary_version",
+    "fields",
+    "missing"
+  ],
+  "title": "ReportDraft",
+  "type": "object"
+}

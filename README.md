@@ -4,6 +4,16 @@ Open-source case manager for EU Cyber Resilience Act Article 14 reporting: track
 
 cra-clock is not legal advice: it records the decisions people make and never decides whether a case must be reported.
 
+## Installation
+
+cra-clock needs Python 3.12 or later:
+
+```sh
+pip install cra-clock
+```
+
+It runs offline: no command makes a network request.
+
 ## Usage
 
 A case is a folder under `./cases` (change it with `--root DIR`, given before the command): `case.yaml`, written by people, describes the case; `events.jsonl`, written only by cra-clock and append-only, records what happened and when. Keep the folder in git.
@@ -50,3 +60,12 @@ The coordinating CSIRT is the one of the Member State recorded in `manufacturer.
 ## Data contract
 
 JSON Schemas describe the case file (`case.yaml`), the event lines (`events.jsonl`), the report drafts and the status document: see [`schemas/`](https://github.com/samy-difallah/cra-clock/tree/main/schemas). Report fields follow version 1.7 of ENISA's Single Reporting Platform glossary.
+
+## Roadmap
+
+Each milestone ships as one release series.
+
+- **v0.1**: case folders and events, deadlines and status, report drafts with validation, CSIRT lookup.
+- **v0.2** (planned): evidence for an auditor, with a hash chain over the events, an exploitation check against CISA KEV and the EUVD exploited list (only when asked), and an audit export.
+- **v0.3** (planned): copy-ready text laid out like the reporting platform's form, a draft of the user notice (Article 14(8)), several products per case.
+- **v0.4** (planned): reminders by email or chat, and import of cases from CSV or JSON.

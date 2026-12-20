@@ -4,6 +4,7 @@ Each command lives in its own module of this subpackage; this one
 assembles them into the app.
 """
 
+import sys
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated
@@ -21,8 +22,13 @@ DISTRIBUTION = "cra-clock"
 DEFAULT_ROOT = Path("cases")
 
 # Plain help: since Typer 0.29, Rich help shows <bool> next to every flag.
+# Click caps help at 80 columns; without the cap, lines break only where
+# the terminal is too narrow.
 app = typer.Typer(
-    no_args_is_help=True, add_completion=False, rich_markup_mode=None
+    no_args_is_help=True,
+    add_completion=False,
+    rich_markup_mode=None,
+    context_settings={"max_content_width": sys.maxsize},
 )
 
 
@@ -89,3 +95,9 @@ app.command(
 app.command(
     "csirt", help="Show the coordinating CSIRT of a case or a Member State."
 )(csirt_command)
+
+# Plain help cuts a command's help with "..." to fit its line in the
+# command list; given as short help, the whole text wraps instead.
+for _command in [*app.registered_commands, *record_app.registered_commands]:
+    _command.short_help = _command.help
+record_app.info.short_help = record_app.info.help

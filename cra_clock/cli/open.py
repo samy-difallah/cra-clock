@@ -1,12 +1,12 @@
 """The ``open`` command: start a case."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 
 import typer
 
 from cra_clock.case import CaseError, open_case
-from cra_clock.cli.options import fail, parse_time, root_of
+from cra_clock.cli.options import current_time, fail, parse_time, root_of
 from cra_clock.models import Kind
 
 
@@ -44,7 +44,7 @@ def open_command(
             kind,
             title,
             aware_at,
-            datetime.now(UTC),
+            current_time(),
             vulnerability or (),
         )
     except CaseError as error:

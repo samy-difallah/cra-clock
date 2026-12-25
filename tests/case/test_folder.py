@@ -163,6 +163,7 @@ def test_load_case_reports_every_problem_with_file_line_and_field():
             None,
             "invalid JSON: Unterminated string starting at",
         ),
+        ("events.jsonl", 4, None, "the last line must end with a newline"),
     ]
 
 
@@ -234,6 +235,17 @@ def test_a_broken_events_file_is_reported(
     with pytest.raises(CaseError) as error:
         load_case(vulnerability.path)
     assert _problems(error) == [("events.jsonl", line, None, message)]
+
+
+def test_a_last_event_without_its_newline_is_reported(vulnerability):
+    """An event that parses is still a problem when its line is cut."""
+    file = vulnerability.path / EVENTS_FILE
+    file.write_text(file.read_text().removesuffix("\n"))
+    with pytest.raises(CaseError) as error:
+        load_case(vulnerability.path)
+    assert _problems(error) == [
+        ("events.jsonl", 1, None, "the last line must end with a newline")
+    ]
 
 
 def test_events_are_checked_even_when_the_case_file_is_broken(

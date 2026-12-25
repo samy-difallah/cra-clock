@@ -30,7 +30,7 @@ General rules:
 - Input is strict: a case file is evidence, so an unknown field, a wrong type or a value over its SRP limit is an error, never ignored or truncated.
 - **Absent field = not provided yet.** There is no `null` in the contract: an empty value (a blank YAML value or an empty string) is a missing value.
 - Timestamps: RFC 3339, timezone required, stored and output in UTC. A naive timestamp is rejected. Vulnerability IDs: uppercase. Member States: ISO 3166-1 alpha-2 codes (`GR` for Greece, not the EU's `EL`).
-- YAML is read with a safe loader only. Events are appended one complete line per write, flushed and synced; every other file is written to a temporary file in the same directory, then renamed. A last line that does not parse (interrupted write) is an error reported by `validate`, never silently dropped.
+- YAML is read with a safe loader only. Events are appended one complete line per write, flushed and synced; every other file is written to a temporary file in the same directory, then renamed. A last line that does not parse or does not end with a newline (interrupted write) is an error reported by `validate`, never silently dropped, and nothing is appended after it.
 
 ### Case folder
 

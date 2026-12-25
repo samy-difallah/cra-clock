@@ -463,4 +463,8 @@ def _read_events(
         elif message := check_event(kind, events, event):
             problems.append(Problem(file, message, number))
         events.append(event)
+    if text and not text.endswith("\n"):
+        # The next append would be glued onto this line.
+        msg = "the last line must end with a newline"
+        problems.append(Problem(file, msg, len(lines)))
     return events

@@ -267,7 +267,7 @@ Only the exploitation check uses the network: it looks up the case's vulnerabili
 - **Times**: `--at` and `--aware-at` take RFC 3339 with an offset (`2026-11-23T14:05:00+01:00`) or `Z`; a time without an offset is an error. Output shows UTC, the table also the local time of the machine. The current time, read from the clock by the CLI only, is rounded up to a whole second, never down: rounding down could show a late filing as on time or an overdue deadline as open. Times given by people (`case.yaml`, `--at`, `--aware-at`) are kept as given.
 - **Output streams**: stdout holds only the result (table, JSON, case ID); warnings and logs go to stderr. The library logs through `logging`, under the `cra_clock` logger, and never configures handlers: the CLI does.
 - **Exit codes**: `0` success; `1` a check failed (`validate` found errors, `draft` left required fields missing, `status` could not load a case); `2` usage error. **Provisional:** `status` exits `0` even when a deadline is overdue; an option such as `--fail-on overdue` may come later.
-- **Disclaimer**: `status` and `draft` tables end with one line stating that cra-clock is not legal advice.
+- **Disclaimer**: `status` and `draft` tables end with one sentence stating that cra-clock is not legal advice.
 
 ## 10. Roadmap
 

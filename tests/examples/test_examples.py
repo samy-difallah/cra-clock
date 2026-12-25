@@ -40,6 +40,38 @@ Report                     State           local +01:00       or filed
   → cra-clock draft 2026-0002 notification
 """
 
+NOTIFICATION_DRAFT = """\
+2026-0002  Notification draft
+incident · SRP glossary 1.7 · 2 required fields missing
+SRP    Field                                Value
+────────────────────────────────────────────────────────────────────────────────
+       Missing
+i32    General information about the        missing
+       nature of the incident
+i39    Initial assessment                   missing
+
+       Copied from the previous report
+i31    Suspected of unlawful or malicious   Yes
+       acts
+
+       Optional
+15     Considered sensitivity of            —
+       information
+16     Corrective or mitigating measures    The build servers are offline;
+       taken                                releases are paused.
+17     Corrective or mitigating measures    —
+       users can take
+18     Attack vector                        —
+i33    Applied and ongoing mitigation       —
+       measures
+i34    Severity of the incident             —
+i35    Impact of the incident               —
+i36    Type of threat or root cause         —
+i38    Date and time the incident           2026-11-27 23:15:00 UTC
+       occurred                             2026-11-28 00:15:00 local +01:00
+40     AR note                              —
+"""
+
 
 def _plain(output):
     """Strip the terminal styles CI forces into Rich output."""
@@ -123,16 +155,23 @@ def test_draft_writes_and_shows_each_report(invoke, case_id, report):
     assert json.loads(written.read_text(encoding="utf-8")) == draft
 
 
-def test_draft_table_lists_missing_fields_first(invoke):
-    """The notification of the incident starts with its two gaps."""
+@pytest.mark.usefixtures("paris")
+@pytest.mark.parametrize("columns", ["80", "120", None])
+def test_draft_table_groups_the_fields_by_section(
+    invoke, monkeypatch, columns
+):
+    """Missing fields lead; only the values use a wider terminal."""
+    if columns is None:
+        monkeypatch.delenv("COLUMNS", raising=False)
+    else:
+        monkeypatch.setenv("COLUMNS", columns)
     result = invoke("draft", "2026-0002", "notification")
     assert result.exit_code == EXIT_PROBLEMS
-    output = _plain(result.stdout)
-    srp_ids = [
-        cell
-        for line in output.splitlines()
-        if line.startswith("│") and (cell := line.split("│")[1].strip())
-    ]
-    assert srp_ids[:3] == ["i32", "i39", "15"]
-    assert "2 required field(s) missing" in output
-    assert output.rstrip().splitlines()[-1].startswith(DISCLAIMER_START)
+    lines = [line.rstrip() for line in _plain(result.stdout).splitlines()]
+    output = "\n".join(lines)
+    assert max(len(line) for line in lines) <= int(columns or 80)
+    if columns == "120":
+        value = "The build servers are offline; releases are paused."
+        assert value in output
+    else:
+        assert output.startswith(f"{NOTIFICATION_DRAFT}\n{DISCLAIMER_START}")

@@ -24,6 +24,9 @@ _ = None  # not part of that stage
 
 # SRP IDs whose value is a timestamp, which tables show in local time too.
 TIME_FIELDS = frozenset({"v22", "v26", "v26a", "i37", "i38"})
+# SRP IDs whose value is a choice of the form, which tables show as the form
+# labels it. The class (9) is not here: "I" and "II" are its labels already.
+CHOICE_FIELDS = frozenset({"1", "8", "13", "i31"})
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
 """The ``draft`` command: write a report draft and show it."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 
 import typer
@@ -15,6 +15,7 @@ from cra_clock.cli.options import (
     CaseId,
     Format,
     ReportName,
+    current_time,
     fail,
     root_of,
     show_time,
@@ -48,7 +49,7 @@ def draft_command(
     except CaseError as error:
         fail(error)
     draft = build_draft(
-        folder, Report(report.replace("-", "_")), datetime.now(UTC)
+        folder, Report(report.replace("-", "_")), current_time()
     )
     path = write_draft(folder, draft)
     if output_format is Format.JSON:

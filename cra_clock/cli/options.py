@@ -1,6 +1,6 @@
 """Options and helpers shared by the commands."""
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -36,6 +36,19 @@ class ReportName(StrEnum):
     EARLY_WARNING = "early-warning"
     NOTIFICATION = "notification"
     FINAL_REPORT = "final-report"
+
+
+def current_time() -> datetime:
+    """Read the clock, the only place where cra-clock does.
+
+    Returns:
+        The current time in UTC, rounded up to a whole second.
+    """
+    now = datetime.now(UTC)
+    if now.microsecond:
+        # Never down: a late filing would show as on time (§9 of the design).
+        now = now.replace(microsecond=0) + timedelta(seconds=1)
+    return now
 
 
 def parse_time(value: str) -> datetime:

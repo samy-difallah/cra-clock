@@ -1,6 +1,6 @@
 """The ``status`` command: every deadline of one case or of all."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 
 import typer
@@ -15,6 +15,7 @@ from cra_clock.cli.options import (
     AnyCase,
     Format,
     case_paths,
+    current_time,
     show_time,
 )
 from cra_clock.clock import compute_status, status_document
@@ -48,7 +49,7 @@ def status_command(
         typer.Exit: With ``EXIT_PROBLEMS`` when a case cannot be loaded;
             the other cases are shown all the same.
     """
-    now = datetime.now(UTC)
+    now = current_time()
     statuses: list[CaseStatus] = []
     failed = False
     for path in case_paths(ctx, case):

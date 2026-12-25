@@ -13,15 +13,6 @@ EXAMPLES = Path(__file__).parents[2] / "docs" / "examples"
 NOW = datetime.fromisoformat("2026-12-01T09:00:00Z")
 
 
-class FixedDatetime(datetime):
-    """A ``datetime`` whose ``now`` is always ``NOW``."""
-
-    @classmethod
-    def now(cls, tz=None):
-        """Return ``NOW``, the time the examples are shown at."""
-        return NOW
-
-
 @pytest.fixture
 def invoke(tmp_path, monkeypatch):
     """Return a function running ``cra-clock`` on a copy of the examples.
@@ -35,7 +26,9 @@ def invoke(tmp_path, monkeypatch):
     """
     root = shutil.copytree(EXAMPLES, tmp_path / "examples")
     for command in ("status", "draft"):
-        monkeypatch.setattr(f"cra_clock.cli.{command}.datetime", FixedDatetime)
+        monkeypatch.setattr(
+            f"cra_clock.cli.{command}.current_time", lambda: NOW
+        )
     runner = CliRunner()
 
     def run(*args):

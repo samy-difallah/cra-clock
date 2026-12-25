@@ -1,6 +1,6 @@
 """The ``record`` commands: append one event to a case's timeline."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 
 import typer
@@ -11,6 +11,7 @@ from cra_clock.cli.options import (
     By,
     CaseId,
     ReportName,
+    current_time,
     fail,
     root_of,
 )
@@ -47,7 +48,7 @@ def _record(
         at: When it happened; now when not given.
         by: Who records it.
     """
-    now = datetime.now(UTC)
+    now = current_time()
     try:
         folder = load_case(ctx.obj)
         event = record_event(folder, fields | {"at": at or now, "by": by}, now)

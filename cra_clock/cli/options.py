@@ -99,18 +99,17 @@ AnyCase = Annotated[
 """The optional case argument of ``status`` and ``validate``."""
 
 
-def show_time(value: datetime, sep: str = " ") -> str:
+def show_time(value: datetime) -> str:
     """Show a time in UTC, then in the machine's zone.
 
     Args:
         value: An aware time.
-        sep: What separates the two, such as a line break in a cell.
 
     Returns:
         RFC 3339 in UTC, followed by the local time.
     """
     utc = _TIMESTAMP.dump_python(value, mode="json")
-    return f"{utc}{sep}({value.astimezone():%Y-%m-%d %H:%M %z} local)"
+    return f"{utc} ({value.astimezone():%Y-%m-%d %H:%M %z} local)"
 
 
 def case_paths(ctx: typer.Context, case: str | None) -> list[Path]:

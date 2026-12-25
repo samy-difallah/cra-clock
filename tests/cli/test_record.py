@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from cra_clock.case import load_case
+from cra_clock.case import EVENTS_FILE, load_case
 from cra_clock.cli import EXIT_PROBLEMS, EXIT_USAGE
 from cra_clock.models import DecisionEvent, FiledEvent
 
@@ -72,3 +72,14 @@ def test_an_unknown_case_is_reported(invoke, case_id, case):
     result = invoke("record", case, "fix-available")
     assert result.exit_code == EXIT_PROBLEMS
     assert "case.yaml: cannot read" in result.stderr
+
+
+def test_nothing_is_appended_to_a_last_line_without_newline(invoke, case_id):
+    """The new event would join the last line and break both."""
+    file = invoke.root / case_id / EVENTS_FILE
+    cut = file.read_text().removesuffix("\n")
+    file.write_text(cut)
+    result = invoke("record", case_id, "fix-available")
+    assert result.exit_code == EXIT_PROBLEMS
+    assert "the last line must end with a newline" in result.stderr
+    assert file.read_text() == cut

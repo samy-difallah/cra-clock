@@ -1,5 +1,6 @@
 """Tests of the atomic writes and synced appends."""
 
+import errno
 from pathlib import Path
 
 import pytest
@@ -17,17 +18,18 @@ def test_write_atomic_replaces_the_file_and_leaves_no_temporary(tmp_path):
 
 
 def test_a_failed_write_keeps_the_old_file(tmp_path, monkeypatch):
-    """When the rename fails, the old file and nothing else is left."""
+    """When the rename fails, only the old file is left; the error names it."""
     target = tmp_path / "case.yaml"
     target.write_text("old\n")
 
     def fail(self, other):
         """Fail like a full disk would."""
-        raise OSError("disk full")
+        raise OSError(errno.ENOSPC, "disk full")
 
     monkeypatch.setattr(Path, "replace", fail)
-    with pytest.raises(OSError, match="disk full"):
+    with pytest.raises(OSError, match="disk full") as caught:
         write_atomic(target, "new\n")
+    assert caught.value.filename == str(target)
     assert target.read_text() == "old\n"
     assert list(tmp_path.iterdir()) == [target]
 

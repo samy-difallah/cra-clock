@@ -11,6 +11,7 @@ from cra_clock.cli.options import DISCLAIMER
 from cra_clock.models import Report
 
 DIM = "dim"
+TIME_FORMAT = "%Y-%m-%d %H:%M"
 
 REPORT_LABELS = {
     Report.EARLY_WARNING: "Early warning",

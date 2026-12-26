@@ -3,16 +3,35 @@
 import pytest
 from rich.text import Text
 
-from cra_clock.case import load_case
+from cra_clock.case import CASE_FILE, load_case
 from cra_clock.cli import EXIT_PROBLEMS, EXIT_USAGE
 
 
 def test_open_prints_the_case_id_and_creates_the_case(invoke, case_id):
-    """The ID is the only output; the case loads with its values."""
+    """The ID is alone on stdout; the case loads with its values."""
     assert case_id == "2026-0001"
     case = load_case(invoke.root / case_id).case
     assert case.title == "Remote code execution"
     assert case.aware_at.isoformat() == "2026-11-23T13:05:00+00:00"
+
+
+def test_open_says_what_to_do_next_on_stderr(invoke):
+    """The hint names the file to fill in, stdout keeps the ID alone."""
+    result = invoke(
+        "open",
+        "--kind",
+        "incident",
+        "--title",
+        "Ransomware",
+        "--aware-at",
+        "2026-12-01T08:00:00+01:00",
+    )
+    assert result.stdout == "2026-0001\n"
+    file = invoke.root / "2026-0001" / CASE_FILE
+    assert Text.from_ansi(result.stderr).plain == (
+        f"Opened 2026-0001: fill in {file}, then run\n"
+        "cra-clock draft 2026-0001 early-warning\n"
+    )
 
 
 def test_open_takes_vulnerabilities(invoke, case_id):

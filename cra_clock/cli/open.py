@@ -5,8 +5,14 @@ from typing import Annotated
 
 import typer
 
-from cra_clock.case import CaseError, open_case
-from cra_clock.cli.options import current_time, fail, parse_time, root_of
+from cra_clock.case import CASE_FILE, CaseError, open_case
+from cra_clock.cli.options import (
+    ReportName,
+    current_time,
+    fail,
+    parse_time,
+    root_of,
+)
 from cra_clock.models import Kind
 
 
@@ -29,7 +35,7 @@ def open_command(
         ),
     ] = None,
 ) -> None:
-    """Open a case: write its case.yaml and print its ID.
+    """Open a case: write its case.yaml, print its ID and what to do next.
 
     Args:
         ctx: The context, holding ``--root``.
@@ -49,4 +55,12 @@ def open_command(
         )
     except CaseError as error:
         fail(error)
-    typer.echo(folder.path.name)
+    case = folder.path.name
+    typer.echo(case)
+    # On stderr, so that a script reads the ID alone.
+    typer.secho(
+        f"Opened {case}: fill in {folder.path / CASE_FILE}, then run\n"
+        f"cra-clock draft {case} {ReportName.EARLY_WARNING}",
+        dim=True,
+        err=True,
+    )

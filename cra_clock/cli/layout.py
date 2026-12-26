@@ -19,12 +19,17 @@ REPORT_LABELS = {
 }
 
 
-def open_console() -> Console:
-    """Return the console tables are printed on.
+def open_console(stderr: bool = False) -> Console:
+    """Return the console a command prints on.
+
+    Args:
+        stderr: Print on stderr instead of stdout.
 
     Returns:
-        A console on stdout, 80 columns wide when the output is piped.
+        A console, 80 columns wide when the output is piped.
     """
+    if stderr:
+        return Console(stderr=True)
     # Piped output on Windows is often cp1252, which has no "▶": show "?"
     # there instead of failing.
     if isinstance(sys.stdout, io.TextIOWrapper):

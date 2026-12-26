@@ -6,9 +6,9 @@ import typer
 from rich.table import Table
 from rich.text import Text
 
-from cra_clock.case import CaseError, load_case
+from cra_clock.case import CASE_FILE, CaseError, Problem, load_case
 from cra_clock.cli.layout import DIM, open_console, print_heading
-from cra_clock.cli.options import EXIT_PROBLEMS, Format, fail, root_of
+from cra_clock.cli.options import Format, fail, root_of
 from cra_clock.csirt import Csirt, CsirtTable, csirt_table, find_csirt
 from cra_clock.models import Establishment
 
@@ -61,7 +61,7 @@ def csirt_command(
         csirt = find_csirt(str(member_state))
     except LookupError as error:
         raise typer.BadParameter(
-            str(error), param_hint="--member-state"
+            str(error), param_hint="'--member-state'"
         ) from error
     table = csirt_table()
     if output_format is Format.JSON:
@@ -91,12 +91,11 @@ def _establishment(ctx: typer.Context, case: str) -> Establishment:
         fail(error)
     manufacturer = folder.case.manufacturer
     if manufacturer is None or manufacturer.establishment is None:
-        typer.echo(
-            f"{case}/case.yaml: manufacturer.establishment is not filled"
-            " in: give its basis and member_state (Article 14(7))",
-            err=True,
+        msg = "manufacturer.establishment is not filled in"
+        fail(
+            CaseError([Problem(folder.path / CASE_FILE, msg)]),
+            "give its basis and member_state (Article 14(7))",
         )
-        raise typer.Exit(EXIT_PROBLEMS)
     return manufacturer.establishment
 
 

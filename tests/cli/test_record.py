@@ -94,12 +94,53 @@ def test_filed_and_retract_follow_the_timeline_rules(invoke, case_id):
     assert refused.exit_code == EXIT_PROBLEMS
     assert refused.stdout == ""
     assert refused.stderr == (
-        "notification cannot be filed before early_warning\n"
+        f"Error: {case_id}: notification cannot be filed before"
+        " early-warning\n"
+        f"       first: cra-clock --root {invoke.root} record {case_id}"
+        " filed early-warning\n"
     )
     events = load_case(invoke.root / case_id).events
     assert [e.seq for e in events] == [1, 2, 3]
     assert isinstance(events[1], FiledEvent)
     assert events[1].reference == "SRP-42"
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (
+            ("fix-available", "--at", "2999-01-01T01:00:00+01:00"),
+            "--at 2999-01-01T00:00:00Z is in the future",
+        ),
+        (("retract", "0"), "{case}: no event #0 to retract"),
+        (("retract", "2"), "{case}: no event #2 to retract"),
+        (("retract", "1"), "{case}: opened events cannot be retracted"),
+        (
+            ("decision", "--reported", "--rationale", ""),
+            "--rationale: Field required",
+        ),
+    ],
+)
+def test_a_refused_event_is_explained_in_cli_terms(
+    invoke, case_id, args, message
+):
+    """Options and event numbers, never the names of the contract."""
+    result = invoke("record", case_id, *args)
+    assert result.exit_code == EXIT_PROBLEMS
+    assert result.stdout == ""
+    assert result.stderr == f"Error: {message.format(case=case_id)}\n"
+    assert len(load_case(invoke.root / case_id).events) == 1
+
+
+def test_a_fix_on_an_incident_is_named_as_the_command(invoke):
+    """``fix-available``, as typed, not the event's ``fix_available``."""
+    args = ("--kind", "incident", "--title", "T")
+    invoke("open", *args, "--aware-at", "2026-11-23T13:05:00Z")
+    result = invoke("record", "2026-0001", "fix-available")
+    assert result.stderr == (
+        "Error: 2026-0001: fix-available is accepted only on vulnerability"
+        " cases\n"
+    )
 
 
 def test_decision_requires_a_choice(invoke, case_id):

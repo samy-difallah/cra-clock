@@ -24,7 +24,9 @@ from cra_clock.cli.options import (
     AnyCase,
     Format,
     case_paths,
+    command_line,
     current_time,
+    print_problems,
 )
 from cra_clock.clock import compute_status, status_document
 from cra_clock.models import CaseStatus, Flag, RuleId, State, StatusDocument
@@ -86,8 +88,7 @@ def status_command(
             statuses.append(compute_status(load_case(path), now))
         except CaseError as error:
             failed = True
-            for problem in error.problems:
-                typer.echo(str(problem), err=True)
+            print_problems(error)
     document = status_document(statuses, now)
     if output_format is Format.JSON:
         typer.echo(document.model_dump_json(indent=2))
@@ -96,7 +97,7 @@ def status_command(
         console.print(_summary(document))
         for status in document.cases:
             console.print()
-            _print_case(console, status)
+            _print_case(ctx, console, status)
         print_disclaimer(console)
     if failed:
         raise typer.Exit(EXIT_PROBLEMS)
@@ -135,10 +136,13 @@ def _summary(document: StatusDocument) -> Text:
     return summary
 
 
-def _print_case(console: Console, status: CaseStatus) -> None:
+def _print_case(
+    ctx: typer.Context, console: Console, status: CaseStatus
+) -> None:
     """Print one case: heading, deadlines, then what to fill in next.
 
     Args:
+        ctx: The context, holding ``--root``.
         console: Where to print.
         status: The status of the case.
     """
@@ -162,9 +166,9 @@ def _print_case(console: Console, status: CaseStatus) -> None:
         console.print(
             Text(f"  Missing for the {label}: {missing}", style="yellow")
         )
-        console.print(
-            Text(f"  → cra-clock draft {status.case_id} {report}", style=DIM)
-        )
+        draft = command_line(ctx, "draft", status.case_id, report)
+        # Soft wrap: a command is copied whole.
+        console.print(Text(f"  → {draft}", style=DIM), soft_wrap=True)
 
 
 def _table(status: CaseStatus) -> Table:

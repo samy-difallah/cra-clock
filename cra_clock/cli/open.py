@@ -8,8 +8,10 @@ import typer
 from cra_clock.case import CASE_FILE, CaseError, open_case
 from cra_clock.cli.options import (
     ReportName,
+    command_line,
     current_time,
     fail,
+    in_options,
     parse_time,
     root_of,
 )
@@ -54,13 +56,13 @@ def open_command(
             vulnerability or (),
         )
     except CaseError as error:
-        fail(error)
+        fail(in_options(error))
     case = folder.path.name
     typer.echo(case)
     # On stderr, so that a script reads the ID alone.
+    draft = command_line(ctx, "draft", case, ReportName.EARLY_WARNING)
     typer.secho(
-        f"Opened {case}: fill in {folder.path / CASE_FILE}, then run\n"
-        f"cra-clock draft {case} {ReportName.EARLY_WARNING}",
+        f"Opened {case}: fill in {folder.path / CASE_FILE}, then run\n{draft}",
         dim=True,
         err=True,
     )

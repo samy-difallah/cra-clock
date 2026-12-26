@@ -37,7 +37,7 @@ Report                     State           local +01:00       or filed
                                            2026-12-01 13:00
   Final report · 1 month   waiting
   Missing for the notification: i32 i39
-  → cra-clock draft 2026-0002 notification
+  → cra-clock --root {root} draft 2026-0002 notification
 """
 
 NOTIFICATION_DRAFT = """\
@@ -120,7 +120,8 @@ def test_status_table_has_one_layout_at_every_width(
         "  ·  3 cases  ·  1 due soon"
     )
     output = "\n".join(lines)
-    assert f"\n\n{INCIDENT_BLOCK}\n" in output
+    block = INCIDENT_BLOCK.format(root=invoke.root)
+    assert f"\n\n{block}\n" in output
     order = [output.index(f"\n{case_id}  ") for case_id in STATES]
     assert order == sorted(order)
     assert f"\n\n{DISCLAIMER_START}" in output

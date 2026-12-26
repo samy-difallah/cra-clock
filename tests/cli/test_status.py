@@ -54,7 +54,10 @@ def test_a_broken_case_does_not_hide_the_others(invoke, case_id):
     (invoke.root / ".git").mkdir()
     result = invoke("status", "--format", "json")
     assert result.exit_code == EXIT_PROBLEMS
-    assert "2026-0009/case.yaml: cannot read" in result.stderr
+    lines = result.stderr.splitlines()
+    assert lines[0].startswith("Error: ")
+    assert "2026-0009/case.yaml: cannot read" in lines[0]
+    assert all(line.startswith("Error: ") for line in lines)
     cases = json.loads(result.stdout)["cases"]
     assert [c["case_id"] for c in cases] == [case_id]
 
@@ -98,6 +101,13 @@ def test_the_table_shows_states_and_ends_with_the_disclaimer(
     )
     assert "Missing for the notification:" in table
     assert table.splitlines()[-1].startswith("cra-clock is not legal advice")
+
+
+def test_the_draft_hint_runs_as_copied(invoke, case_id, monkeypatch):
+    """It gives the ``--root`` in use, on one line even at 80 columns."""
+    monkeypatch.setenv("COLUMNS", "80")
+    hint = f"cra-clock --root {invoke.root} draft {case_id} early-warning"
+    assert f"  → {hint}\n" in _plain(invoke("status").stdout)
 
 
 def test_the_table_survives_an_output_that_is_not_utf_8(tmp_path):

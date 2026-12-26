@@ -28,6 +28,7 @@ from cra_clock.cli.options import (
     command_line,
     current_time,
     fail,
+    fail_file,
     in_options,
     root_of,
 )
@@ -87,6 +88,8 @@ def _record(
         event = record_event(folder, fields | {"at": at or now, "by": by}, now)
     except CaseError as error:
         _refuse(ctx, folder.path.name, fields, error)
+    except OSError as error:
+        fail_file("write", error)
     what = _what(event)
     if isinstance(event, RetractedEvent):
         retracted = folder.events[event.retracts - 1]

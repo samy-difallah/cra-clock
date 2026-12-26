@@ -26,6 +26,7 @@ from cra_clock.cli.options import (
     ReportName,
     current_time,
     fail,
+    fail_file,
     root_of,
 )
 from cra_clock.models import DraftField, Report, ReportDraft, Requirement
@@ -70,7 +71,8 @@ def draft_command(
 
     Raises:
         typer.Exit: With ``EXIT_PROBLEMS`` when required fields are
-            missing; the draft is written and shown all the same.
+            missing, the draft being written and shown all the same,
+            or when it cannot be written.
     """
     try:
         folder = load_case(root_of(ctx) / case)
@@ -79,7 +81,10 @@ def draft_command(
     draft = build_draft(
         folder, Report(report.replace("-", "_")), current_time()
     )
-    path = write_draft(folder, draft)
+    try:
+        path = write_draft(folder, draft)
+    except OSError as error:
+        fail_file("write", error)
     if output_format is Format.JSON:
         typer.echo(draft.model_dump_json(indent=2))
         _print_path(path)

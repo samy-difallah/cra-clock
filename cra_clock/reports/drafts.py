@@ -76,6 +76,9 @@ def write_draft(folder: CaseFolder, draft: ReportDraft) -> Path:
 
     Returns:
         The file written.
+
+    Raises:
+        OSError: When it cannot be written.
     """
     path = folder.path / REPORTS_DIR / f"{draft.report.replace('_', '-')}.json"
     path.parent.mkdir(exist_ok=True)

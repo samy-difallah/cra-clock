@@ -11,6 +11,7 @@ from cra_clock.cli.options import (
     command_line,
     current_time,
     fail,
+    fail_file,
     in_options,
     parse_time,
     root_of,
@@ -57,6 +58,8 @@ def open_command(
         )
     except CaseError as error:
         fail(in_options(error))
+    except OSError as error:
+        fail_file("write", error)
     case = folder.path.name
     typer.echo(case)
     # On stderr, so that a script reads the ID alone.

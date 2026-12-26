@@ -228,7 +228,7 @@ Cases with an `overdue` deadline first, then by the `due_at` of their `next` dea
 - CSIRT lookup (§6).
 - Output: Rich tables and JSON documents (Status, Report draft).
 - CLI (names may be refined during planning; conventions in §9):
-  - `cra-clock open --kind vulnerability|incident --title TEXT --aware-at TIME [--vulnerability ID]...`: creates the case folder with a commented `case.yaml` template holding the given values, records the `opened` event and prints the case ID. Everything else is written in `case.yaml` by hand.
+  - `cra-clock open --kind vulnerability|incident --title TEXT --aware-at TIME [--vulnerability ID]...`: creates the case folder with a commented `case.yaml` template holding the given values, records the `opened` event and prints the case ID, then on stderr what to do next. Everything else is written in `case.yaml` by hand.
   - `cra-clock record CASE decision --reported|--not-reported --rationale TEXT [--at TIME] [--by NAME]`, `record CASE fix-available [--at TIME]`, `record CASE filed early-warning|notification|final-report [--at TIME] [--reference ID]`, `record CASE retract SEQ`: appends one event; `--at` defaults to now.
   - `cra-clock status [CASE] [--format table|json]`: one case, or every case under the root. A case that fails to load has its problems shown on stderr and the other cases are shown; `status` then exits `1`.
   - `cra-clock draft CASE early-warning|notification|final-report [--format table|json]`: writes the draft to `reports/` and shows it, missing fields first.
@@ -265,7 +265,7 @@ Only the exploitation check uses the network: it looks up the case's vulnerabili
 - **Global options**: given before the command, they apply to every command: `-V/--version`, `--root DIR`.
 - **Version**: `-V/--version` prints `cra-clock <version>` and exits.
 - **Times**: `--at` and `--aware-at` take RFC 3339 with an offset (`2026-11-23T14:05:00+01:00`) or `Z`; a time without an offset is an error. Output shows UTC, the table also the local time of the machine. The current time, read from the clock by the CLI only, is rounded up to a whole second, never down: rounding down could show a late filing as on time or an overdue deadline as open. Times given by people (`case.yaml`, `--at`, `--aware-at`) are kept as given.
-- **Output streams**: stdout holds only the result (table, JSON, case ID); warnings and logs go to stderr. The library logs through `logging`, under the `cra_clock` logger, and never configures handlers: the CLI does.
+- **Output streams**: stdout holds only the result (table, JSON, case ID); hints, warnings and logs go to stderr. The library logs through `logging`, under the `cra_clock` logger, and never configures handlers: the CLI does.
 - **Exit codes**: `0` success; `1` a check failed (`validate` found errors, `draft` left required fields missing, `status` could not load a case); `2` usage error. **Provisional:** `status` exits `0` even when a deadline is overdue; an option such as `--fail-on overdue` may come later.
 - **Disclaimer**: `status` and `draft` tables end with one sentence stating that cra-clock is not legal advice.
 

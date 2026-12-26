@@ -21,7 +21,8 @@ It runs offline: no command makes a network request.
 A case is a folder under `./cases` (change it with `--root DIR`, given before the command): `case.yaml`, written by people, describes the case; `events.jsonl`, written only by cra-clock and append-only, records what happened and when. Keep the folder in git.
 
 ```sh
-# Open a case: prints its ID and writes a commented case.yaml to fill in by hand.
+# Open a case: prints its ID and writes a commented case.yaml to fill in by hand;
+# what to do next goes to stderr.
 cra-clock open --kind vulnerability --title "Remote code execution in the update service" \
   --aware-at 2026-11-23T14:05:00+01:00 --vulnerability CVE-2026-1234
 

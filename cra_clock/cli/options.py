@@ -1,5 +1,7 @@
 """Options and helpers shared by the commands."""
 
+import shlex
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
@@ -14,6 +16,9 @@ from cra_clock.models import Timestamp
 # Exit codes of §9 of the design; 2 is also Click's for usage errors.
 EXIT_PROBLEMS = 1
 EXIT_USAGE = 2
+
+DEFAULT_ROOT = Path("cases")
+ERROR_PREFIX = "Error: "
 
 DISCLAIMER = (
     "cra-clock is not legal advice: it records the decisions people make"
@@ -70,7 +75,25 @@ def parse_time(value: str) -> datetime:
             f"{value!r} is not RFC 3339 with an offset, such as"
             " 2026-11-23T14:05:00+01:00 or 2026-11-23T13:05:00Z"
         )
+        if _only_lacks_offset(value):
+            msg = f"{value!r} has no offset; add one, such as +01:00 or Z"
         raise typer.BadParameter(msg) from error
+
+
+def _only_lacks_offset(value: str) -> bool:
+    """Tell whether a rejected time would be valid with an offset.
+
+    Args:
+        value: The time given.
+
+    Returns:
+        Whether adding ``Z`` makes it valid.
+    """
+    try:
+        _TIMESTAMP.validate_python(f"{value}Z")
+    except ValidationError:
+        return False
+    return True
 
 
 At = Annotated[
@@ -135,15 +158,82 @@ def root_of(ctx: typer.Context) -> Path:
     return root
 
 
-def fail(error: CaseError) -> NoReturn:
+def command_line(ctx: typer.Context, *args: str) -> str:
+    """Write a cra-clock command that runs as copied.
+
+    Args:
+        ctx: The context, holding ``--root``.
+        args: The command and its arguments.
+
+    Returns:
+        The command, with the ``--root`` in use unless it is the default.
+    """
+    root = root_of(ctx)
+    options = [] if root == DEFAULT_ROOT else ["--root", str(root)]
+    return shlex.join(["cra-clock", *options, *args])
+
+
+def in_options(error: CaseError) -> CaseError:
+    """Name the option at fault instead of the contract's field.
+
+    Args:
+        error: The problems of values given on the command line.
+
+    Returns:
+        The same problems, ``rationale`` being shown as ``--rationale``.
+    """
+    problems = [
+        replace(
+            p, message=p.message.replace("vulnerabilities", "--vulnerability")
+        )
+        if p.field is None
+        else replace(p, field=_option(p.field))
+        for p in error.problems
+    ]
+    return CaseError(problems)
+
+
+def _option(field: str) -> str:
+    """Return the option that gives a field.
+
+    Args:
+        field: The dotted path of the field.
+
+    Returns:
+        Its option; ``--vulnerability`` gives one item of a list.
+    """
+    name = field.split(".")[0]
+    if name == "vulnerabilities":
+        return "--vulnerability"
+    return f"--{name.replace('_', '-')}"
+
+
+def print_problems(error: CaseError, hint: str | None = None) -> None:
+    """Show each problem on stderr, in the format of every error.
+
+    Args:
+        error: The problems found.
+        hint: What to do about them, when known.
+    """
+    # Not wrapped here: a path or a command is copied whole.
+    for problem in error.problems:
+        typer.secho(
+            ERROR_PREFIX, fg=typer.colors.RED, bold=True, nl=False, err=True
+        )
+        typer.echo(str(problem), err=True)
+    if hint is not None:
+        typer.secho(" " * len(ERROR_PREFIX) + hint, dim=True, err=True)
+
+
+def fail(error: CaseError, hint: str | None = None) -> NoReturn:
     """Show the problems on stderr and exit with ``EXIT_PROBLEMS``.
 
     Args:
         error: The problems found.
+        hint: What to do about them, when known.
 
     Raises:
         typer.Exit: Always, with ``EXIT_PROBLEMS``.
     """
-    for problem in error.problems:
-        typer.echo(str(problem), err=True)
+    print_problems(error, hint)
     raise typer.Exit(EXIT_PROBLEMS)

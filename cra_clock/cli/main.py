@@ -14,12 +14,12 @@ import typer
 from cra_clock.cli.csirt import csirt_command
 from cra_clock.cli.draft import draft_command
 from cra_clock.cli.open import open_command
+from cra_clock.cli.options import DEFAULT_ROOT
 from cra_clock.cli.record import record_app
 from cra_clock.cli.status import status_command
 from cra_clock.cli.validate import validate_command
 
 DISTRIBUTION = "cra-clock"
-DEFAULT_ROOT = Path("cases")
 
 # Plain help: since Typer 0.29, Rich help shows <bool> next to every flag.
 # Click caps help at 80 columns; without the cap, lines break only where

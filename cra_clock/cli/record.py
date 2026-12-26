@@ -1,12 +1,19 @@
 """The ``record`` commands: append one event to a case's timeline."""
 
+from dataclasses import replace
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, NoReturn
 
 import typer
 from rich.text import Text
 
-from cra_clock.case import CaseError, load_case, record_event
+from cra_clock.case import (
+    FILING_ORDER,
+    CaseError,
+    Problem,
+    load_case,
+    record_event,
+)
 from cra_clock.cli.layout import (
     DIM,
     REPORT_LABELS,
@@ -18,8 +25,10 @@ from cra_clock.cli.options import (
     By,
     CaseId,
     ReportName,
+    command_line,
     current_time,
     fail,
+    in_options,
     root_of,
 )
 from cra_clock.models import (
@@ -63,11 +72,21 @@ def _record(
         by: Who records it.
     """
     now = current_time()
+    if at is not None and at > now:
+        given = at.isoformat().replace("+00:00", "Z")
+        fail(CaseError([Problem(None, f"--at {given} is in the future")]))
     try:
         folder = load_case(ctx.obj)
-        event = record_event(folder, fields | {"at": at or now, "by": by}, now)
     except CaseError as error:
         fail(error)
+    seq = fields.get("retracts")
+    if isinstance(seq, int) and not 1 <= seq <= len(folder.events):
+        msg = f"{folder.path.name}: no event #{seq} to retract"
+        fail(CaseError([Problem(None, msg)]))
+    try:
+        event = record_event(folder, fields | {"at": at or now, "by": by}, now)
+    except CaseError as error:
+        _refuse(ctx, folder.path.name, fields, error)
     what = _what(event)
     if isinstance(event, RetractedEvent):
         retracted = folder.events[event.retracts - 1]
@@ -82,6 +101,39 @@ def _record(
     )
     # One event, one line: a long reference is never broken.
     open_console().print(line, soft_wrap=True)
+
+
+def _refuse(
+    ctx: typer.Context,
+    case: str,
+    fields: dict[str, object],
+    error: CaseError,
+) -> NoReturn:
+    """Say in the terms of the command line why an event is refused.
+
+    Args:
+        ctx: The context, holding ``--root``.
+        case: The case ID.
+        fields: The fields of the event.
+        error: The problems found, in the terms of the contract.
+
+    Raises:
+        typer.Exit: Always, with ``EXIT_PROBLEMS``.
+    """
+    # A problem without a field breaks a rule of the timeline; its message
+    # names reports and events only, never a value given by the user.
+    problems = [
+        replace(p, message=f"{case}: {p.message.replace('_', '-')}")
+        if p.field is None
+        else p
+        for p in in_options(error).problems
+    ]
+    needed = FILING_ORDER.get(fields.get("report"))
+    hint = None
+    if needed is not None:
+        report = needed.replace("_", "-")
+        hint = f"first: {command_line(ctx, 'record', case, 'filed', report)}"
+    fail(CaseError(problems), hint)
 
 
 def _what(event: Event) -> str:

@@ -106,7 +106,11 @@ def test_a_case_without_establishment_fails(invoke, case_id):
     """Nothing is assumed: the missing field is named on stderr."""
     result = invoke("csirt", case_id)
     assert result.exit_code == EXIT_PROBLEMS
-    assert "manufacturer.establishment is not filled in" in result.stderr
+    assert result.stderr == (
+        f"Error: {invoke.root / case_id / 'case.yaml'}:"
+        " manufacturer.establishment is not filled in\n"
+        "       give its basis and member_state (Article 14(7))\n"
+    )
     assert result.stdout == ""
 
 

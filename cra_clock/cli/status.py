@@ -13,6 +13,7 @@ from cra_clock.case import CaseError, load_case
 from cra_clock.cli.layout import (
     DIM,
     REPORT_LABELS,
+    TIME_FORMAT,
     local_offset,
     open_console,
     print_disclaimer,
@@ -49,7 +50,6 @@ PERIOD_LABELS = {
     RuleId.FINAL_REPORT_VULNERABILITY_14D: "14 d",
     RuleId.FINAL_REPORT_INCIDENT_1M: "1 month",
 }
-TIME_FORMAT = "%Y-%m-%d %H:%M"
 # Fixed, so that the tables of every case line up; 79 columns in all.
 REPORT_WIDTH = 24
 STATE_WIDTH = 13

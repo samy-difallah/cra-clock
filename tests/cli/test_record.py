@@ -1,8 +1,7 @@
 """Tests of the ``record`` commands."""
 
-import json
-
 import pytest
+from rich.text import Text
 
 from cra_clock.case import EVENTS_FILE, load_case
 from cra_clock.cli import EXIT_PROBLEMS, EXIT_USAGE
@@ -11,8 +10,13 @@ from cra_clock.models import DecisionEvent, FiledEvent
 AT = "2026-11-23T15:00:00+01:00"
 
 
-def test_decision_prints_the_line_it_wrote(invoke, case_id):
-    """The printed line is the event read back from the timeline."""
+def _plain(output):
+    """Strip the terminal styles CI forces into Rich output."""
+    return Text.from_ansi(output).plain
+
+
+def test_decision_is_recorded_and_shown(invoke, case_id):
+    """The event is read back from the timeline and shown on one line."""
     result = invoke(
         "record",
         case_id,
@@ -26,19 +30,57 @@ def test_decision_prints_the_line_it_wrote(invoke, case_id):
         "psirt@example.com",
     )
     assert result.exit_code == 0, result.output
-    line = json.loads(result.stdout)
-    assert line["at"] == "2026-11-23T14:00:00Z"
+    assert _plain(result.stdout) == (
+        f"✓ {case_id} #2  decision: not reported  2026-11-23 14:00 UTC\n"
+    )
     events = load_case(invoke.root / case_id).events
     assert isinstance(events[-1], DecisionEvent)
     assert (events[-1].reported, events[-1].by) == (False, "psirt@example.com")
-    assert line["seq"] == events[-1].seq == len(events)
+    assert events[-1].seq == len(events)
 
 
 def test_at_defaults_to_now(invoke, case_id):
     """Without ``--at``, the fact is dated when it is recorded."""
     result = invoke("record", case_id, "fix-available")
-    line = json.loads(result.stdout)
-    assert line["at"] == line["recorded_at"]
+    assert result.exit_code == 0, result.output
+    event = load_case(invoke.root / case_id).events[-1]
+    assert event.at == event.recorded_at
+
+
+@pytest.mark.parametrize("columns", ["80", "120", None])
+def test_each_event_is_one_readable_line(
+    invoke, case_id, monkeypatch, columns
+):
+    """At 80 columns, at 120 and piped; the reference is plain text."""
+    if columns is None:
+        monkeypatch.delenv("COLUMNS", raising=False)
+    else:
+        monkeypatch.setenv("COLUMNS", columns)
+    reference = "[red]" + "SRP-42 " * 20 + "end"
+    shown = [
+        _plain(invoke("record", case_id, *args, "--at", AT).stdout)
+        for args in (
+            ("decision", "--reported", "--rationale", "Exploited."),
+            ("filed", "early-warning", "--reference", reference),
+            ("filed", "notification"),
+            ("fix-available",),
+            ("retract", "5"),
+            ("retract", "3"),
+            ("retract", "2"),
+        )
+    ]
+    events = [
+        "#2  decision: reported",
+        f"#3  early warning filed ({reference})",
+        "#4  notification filed",
+        "#5  fix available",
+        "#6  retracts #5 (fix available)",
+        "#7  retracts #3 (early warning filed)",
+        "#8  retracts #2 (decision: reported)",
+    ]
+    assert shown == [
+        f"✓ {case_id} {event}  2026-11-23 14:00 UTC\n" for event in events
+    ]
 
 
 def test_filed_and_retract_follow_the_timeline_rules(invoke, case_id):

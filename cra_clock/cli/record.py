@@ -4,8 +4,15 @@ from datetime import datetime
 from typing import Annotated
 
 import typer
+from rich.text import Text
 
 from cra_clock.case import CaseError, load_case, record_event
+from cra_clock.cli.layout import (
+    DIM,
+    REPORT_LABELS,
+    TIME_FORMAT,
+    open_console,
+)
 from cra_clock.cli.options import (
     At,
     By,
@@ -15,11 +22,18 @@ from cra_clock.cli.options import (
     fail,
     root_of,
 )
-from cra_clock.models import EVENT_ADAPTER, EventType, Report
+from cra_clock.models import (
+    DecisionEvent,
+    Event,
+    EventType,
+    FiledEvent,
+    Report,
+    RetractedEvent,
+)
 
 record_app = typer.Typer(
     no_args_is_help=True,
-    help="Record what happened in a case; the line is printed once written.",
+    help="Record what happened in a case: a decision, a fix, a filing.",
 )
 
 
@@ -40,7 +54,7 @@ def _record(
     at: datetime | None,
     by: str | None,
 ) -> None:
-    """Load the case, append the event and print its line.
+    """Load the case, append the event and show it on one line.
 
     Args:
         ctx: The context, holding the case folder.
@@ -54,7 +68,36 @@ def _record(
         event = record_event(folder, fields | {"at": at or now, "by": by}, now)
     except CaseError as error:
         fail(error)
-    typer.echo(EVENT_ADAPTER.dump_json(event).decode())
+    what = _what(event)
+    if isinstance(event, RetractedEvent):
+        retracted = folder.events[event.retracts - 1]
+        what = f"retracts #{event.retracts} ({_what(retracted)})"
+    elif isinstance(event, FiledEvent) and event.reference is not None:
+        what += f" ({event.reference})"
+    line = Text.assemble(
+        ("✓ ", "green"),
+        (f"{folder.path.name} #{event.seq}", "bold"),
+        f"  {what}",
+        (f"  {event.at:{TIME_FORMAT}} UTC", DIM),
+    )
+    # One event, one line: a long reference is never broken.
+    open_console().print(line, soft_wrap=True)
+
+
+def _what(event: Event) -> str:
+    """Say what an event records.
+
+    Args:
+        event: The event.
+
+    Returns:
+        A few words, such as ``early warning filed``.
+    """
+    if isinstance(event, DecisionEvent):
+        return f"decision: {'reported' if event.reported else 'not reported'}"
+    if isinstance(event, FiledEvent):
+        return f"{REPORT_LABELS[event.report].lower()} filed"
+    return event.type.replace("_", " ")
 
 
 @record_app.command(
@@ -135,7 +178,9 @@ def filed(
 @record_app.command(help="Cancel a wrong event; it stays in the timeline.")
 def retract(
     ctx: typer.Context,
-    seq: Annotated[int, typer.Argument(help="The seq of the event.")],
+    seq: Annotated[
+        int, typer.Argument(help="The number of the event: 4 for #4.")
+    ],
     at: At = None,
     by: By = None,
 ) -> None:

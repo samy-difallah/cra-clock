@@ -3,14 +3,16 @@
 from typing import Annotated
 
 import typer
-from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
 from cra_clock.case import CaseError, load_case
+from cra_clock.cli.layout import DIM, open_console, print_heading
 from cra_clock.cli.options import EXIT_PROBLEMS, Format, fail, root_of
 from cra_clock.csirt import Csirt, CsirtTable, csirt_table, find_csirt
 from cra_clock.models import Establishment
+
+LABEL_WIDTH = 10
 
 
 def csirt_command(
@@ -66,8 +68,7 @@ def csirt_command(
         found = table.model_copy(update={"csirts": [csirt]})
         typer.echo(found.model_dump_json(indent=2))
         return
-    Console().print(_table(csirt, case, establishment))
-    _sources(table)
+    _print_csirt(table, csirt, case, establishment)
 
 
 def _establishment(ctx: typer.Context, case: str) -> Establishment:
@@ -99,42 +100,42 @@ def _establishment(ctx: typer.Context, case: str) -> Establishment:
     return manufacturer.establishment
 
 
-def _table(
-    csirt: Csirt, case: str | None, establishment: Establishment | None
-) -> Table:
-    """Lay out the CSIRT, and the case basis when there is one.
-
-    Args:
-        csirt: The coordinating CSIRT.
-        case: The case ID, or ``None``.
-        establishment: The case's Article 14(7) outcome, or ``None``.
-
-    Returns:
-        One row, values as plain text, never as Rich markup.
-    """
-    title = "Coordinating CSIRT"
-    if case is not None and establishment is not None:
-        basis = establishment.basis.replace("_", " ")
-        title = f"{title} of {case} ({basis})"
-    table = Table(title=title)
-    table.add_column("Member State")
-    table.add_column("CSIRT")
-    # Folded, never cut with an ellipsis: the links are copied from here.
-    table.add_column("Websites", overflow="fold")
-    table.add_row(
-        Text(csirt.member_state),
-        Text(csirt.name),
-        Text("\n".join(csirt.websites)),
-    )
-    return table
-
-
-def _sources(table: CsirtTable) -> None:
-    """Print where the table comes from and when it was retrieved.
+def _print_csirt(
+    table: CsirtTable,
+    csirt: Csirt,
+    case: str | None,
+    establishment: Establishment | None,
+) -> None:
+    """Print the CSIRT, then where the table comes from and when.
 
     Args:
         table: The bundled table.
+        csirt: The coordinating CSIRT.
+        case: The case ID, or ``None``.
+        establishment: The case's Article 14(7) outcome, or ``None``.
     """
-    typer.echo(f"Member States and websites: {table.source_url}")
-    typer.echo(f"Names: {table.names_source_url}")
-    typer.echo(f"Retrieved on {table.retrieved_at.isoformat()}.")
+    console = open_console()
+    sub = f"Member State {csirt.member_state}"
+    if establishment is not None:
+        basis = establishment.basis.replace("_", " ")
+        sub += f" · basis: {basis} (Article 14(7))"
+    name = case or csirt.member_state
+    print_heading(console, name, "Coordinating CSIRT", Text(sub, style=DIM))
+    # A grid, so that a long name wraps under itself.
+    grid = Table.grid()
+    grid.add_column(width=LABEL_WIDTH, style="bold")
+    grid.add_row("CSIRT", Text(csirt.name))
+    console.print(grid)
+    # Soft wrap: the terminal wraps a long link, so it is copied whole.
+    for index, website in enumerate(csirt.websites):
+        label = "" if index else "Websites"
+        line = Text.assemble(
+            (label.ljust(LABEL_WIDTH), "bold"), (website, "cyan")
+        )
+        console.print(line, soft_wrap=True)
+    sources = (
+        f"Sources, retrieved {table.retrieved_at.isoformat()}:\n"
+        f"  Member States and websites: {table.source_url}\n"
+        f"  Names: {table.names_source_url}"
+    )
+    console.print(Text(sources, style=DIM), soft_wrap=True)

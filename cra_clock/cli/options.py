@@ -1,6 +1,7 @@
 """Options and helpers shared by the commands."""
 
 import os
+import re
 import shlex
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -12,7 +13,7 @@ import typer
 from pydantic import TypeAdapter, ValidationError
 
 from cra_clock.case import CaseError, Problem
-from cra_clock.models import Timestamp
+from cra_clock.models import CASE_ID_PATTERN, Timestamp
 
 # Exit codes of §9 of the design; 2 is also Click's for usage errors.
 EXIT_PROBLEMS = 1
@@ -134,12 +135,13 @@ def case_paths(ctx: typer.Context, case: str | None) -> list[Path]:
         The folder of that case, or every case folder, sorted.
 
     Raises:
-        typer.Exit: With ``EXIT_PROBLEMS`` when every case is asked for
-            and the root does not exist or cannot be read.
+        typer.Exit: With ``EXIT_USAGE`` when ``case`` is not a case ID,
+            with ``EXIT_PROBLEMS`` when every case is asked for and the
+            root does not exist or cannot be read.
     """
-    root = root_of(ctx)
     if case is not None:
-        return [root / case]
+        return [case_path(ctx, case)]
+    root = root_of(ctx)
     try:
         # Not Path.is_dir: since Python 3.14 it is false for a folder that
         # cannot be reached, which would hide its case.
@@ -156,6 +158,27 @@ def case_paths(ctx: typer.Context, case: str | None) -> list[Path]:
         fail_root(root, "is not a folder")
     except OSError as error:
         fail_file("read", error)
+
+
+def case_path(ctx: typer.Context, case: str) -> Path:
+    """Return the folder of a case, always directly under the root.
+
+    Args:
+        ctx: The context, holding ``--root``.
+        case: The CASE given on the command line.
+
+    Returns:
+        The case folder, which may not exist.
+
+    Raises:
+        typer.Exit: With ``EXIT_USAGE`` when ``case`` is not a case ID,
+            such as a path, which could lead out of the root.
+    """
+    if not re.fullmatch(CASE_ID_PATTERN, case):
+        msg = f"{case!r} is not a case ID, such as 2026-0001"
+        print_problems(CaseError([Problem(None, msg)]))
+        raise typer.Exit(EXIT_USAGE)
+    return root_of(ctx) / case
 
 
 def root_of(ctx: typer.Context) -> Path:

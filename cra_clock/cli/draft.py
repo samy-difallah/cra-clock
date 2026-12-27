@@ -24,10 +24,10 @@ from cra_clock.cli.options import (
     CaseId,
     Format,
     ReportName,
+    case_path,
     current_time,
     fail,
     fail_file,
-    root_of,
 )
 from cra_clock.models import DraftField, Report, ReportDraft, Requirement
 from cra_clock.reports import (
@@ -75,7 +75,7 @@ def draft_command(
             or when it cannot be written.
     """
     try:
-        folder = load_case(root_of(ctx) / case)
+        folder = load_case(case_path(ctx, case))
     except CaseError as error:
         fail(error)
     draft = build_draft(

@@ -25,12 +25,12 @@ from cra_clock.cli.options import (
     By,
     CaseId,
     ReportName,
+    case_path,
     command_line,
     current_time,
     fail,
     fail_file,
     in_options,
-    root_of,
 )
 from cra_clock.models import (
     DecisionEvent,
@@ -49,13 +49,14 @@ record_app = typer.Typer(
 
 @record_app.callback()
 def record(ctx: typer.Context, case: CaseId) -> None:
-    """Pass the case folder to the record command.
+    """Pass the case ID to the record command.
 
     Args:
-        ctx: The context; gets the case folder for the command.
+        ctx: The context; gets the case ID for the command.
         case: The case ID.
     """
-    ctx.obj = root_of(ctx) / case
+    # Checked by the command: this also runs before the command's --help.
+    ctx.obj = case
 
 
 def _record(
@@ -67,17 +68,18 @@ def _record(
     """Load the case, append the event and show it on one line.
 
     Args:
-        ctx: The context, holding the case folder.
+        ctx: The context, holding the case ID.
         fields: The fields of the event, without ``at`` and ``by``.
         at: When it happened; now when not given.
         by: Who records it.
     """
+    path = case_path(ctx, ctx.obj)
     now = current_time()
     if at is not None and at > now:
         given = at.isoformat().replace("+00:00", "Z")
         fail(CaseError([Problem(None, f"--at {given} is in the future")]))
     try:
-        folder = load_case(ctx.obj)
+        folder = load_case(path)
     except CaseError as error:
         fail(error)
     seq = fields.get("retracts")

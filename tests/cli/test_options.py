@@ -1,11 +1,13 @@
-"""Tests of what the commands share: the current time they pass on."""
+"""Tests of what the commands share: the current time and CASE."""
 
 import json
+import shutil
 from datetime import datetime
 
 import pytest
 
 from cra_clock.case import load_case
+from cra_clock.cli import EXIT_USAGE
 
 AWARE_AT = "2026-11-23T13:05:00Z"
 EARLY_WARNING_DUE = "2026-11-24T13:05:00Z"
@@ -102,3 +104,39 @@ def test_a_time_given_by_the_user_keeps_its_fraction(invoke, set_clock):
     assert result.exit_code == 0, result.output
     event = load_case(invoke.root / case_id).events[-1]
     assert event.at.isoformat() == at
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["status", "{case}"],
+        ["validate", "{case}"],
+        ["draft", "{case}", "early-warning"],
+        ["csirt", "{case}"],
+        ["record", "{case}", "fix-available"],
+    ],
+)
+@pytest.mark.parametrize(
+    "case", ["../2026-0001", "2026-1", "2026-0001/", "2026-0001\n", ".", ""]
+)
+def test_a_case_that_is_not_a_case_id_is_a_usage_error(
+    invoke, case_id, command, case
+):
+    """Even a path that leads to a case, which is neither read nor written."""
+    outside = invoke.root.parent / case_id
+    shutil.copytree(invoke.root / case_id, outside)
+    result = invoke(*(arg.format(case=case) for arg in command))
+    assert result.exit_code == EXIT_USAGE, result.output
+    assert result.stdout == ""
+    assert result.stderr == (
+        f"Error: {case!r} is not a case ID, such as 2026-0001\n"
+    )
+    for folder in (outside, invoke.root / case_id):
+        assert len(load_case(folder).events) == 1
+        assert not (folder / "reports").exists()
+
+
+def test_the_help_of_a_record_command_needs_no_case_id(invoke):
+    """The usage lines show CASE in place of the ID; copied, they work."""
+    result = invoke("record", "CASE", "filed", "--help")
+    assert result.exit_code == 0, result.output

@@ -8,7 +8,7 @@ from rich.text import Text
 
 from cra_clock.case import CASE_FILE, CaseError, Problem, load_case
 from cra_clock.cli.layout import DIM, open_console, print_heading
-from cra_clock.cli.options import Format, case_path, fail
+from cra_clock.cli.options import FORMAT_METAVAR, Format, case_path, fail
 from cra_clock.csirt import Csirt, CsirtTable, csirt_table, find_csirt
 from cra_clock.models import Establishment
 
@@ -32,7 +32,12 @@ def csirt_command(
         ),
     ] = None,
     output_format: Annotated[
-        Format, typer.Option("--format", help="How to show the CSIRT.")
+        Format,
+        typer.Option(
+            "--format",
+            metavar=FORMAT_METAVAR,
+            help="How to show the CSIRT.",
+        ),
     ] = Format.TABLE,
 ) -> None:
     """Show the coordinating CSIRT of a case or of a Member State.

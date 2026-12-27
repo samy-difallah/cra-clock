@@ -21,6 +21,7 @@ from cra_clock.cli.layout import (
 )
 from cra_clock.cli.options import (
     EXIT_PROBLEMS,
+    FORMAT_METAVAR,
     CaseId,
     Format,
     ReportName,
@@ -56,9 +57,21 @@ VALUE_MIN_WIDTH = 36
 def draft_command(
     ctx: typer.Context,
     case: CaseId,
-    report: Annotated[ReportName, typer.Argument(help="The report to draft.")],
+    report: Annotated[
+        ReportName,
+        typer.Argument(
+            metavar="REPORT",
+            help="The report to draft: early-warning, notification or"
+            " final-report.",
+        ),
+    ],
     output_format: Annotated[
-        Format, typer.Option("--format", help="How to show the draft.")
+        Format,
+        typer.Option(
+            "--format",
+            metavar=FORMAT_METAVAR,
+            help="How to show the draft.",
+        ),
     ] = Format.TABLE,
 ) -> None:
     """Write a report draft to reports/ and show it, missing fields first.

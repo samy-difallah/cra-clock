@@ -21,6 +21,7 @@ from cra_clock.cli.layout import (
 )
 from cra_clock.cli.options import (
     EXIT_PROBLEMS,
+    FORMAT_METAVAR,
     AnyCase,
     Format,
     case_paths,
@@ -66,7 +67,12 @@ def status_command(
     ctx: typer.Context,
     case: AnyCase = None,
     output_format: Annotated[
-        Format, typer.Option("--format", help="How to show the status.")
+        Format,
+        typer.Option(
+            "--format",
+            metavar=FORMAT_METAVAR,
+            help="How to show the status.",
+        ),
     ] = Format.TABLE,
 ) -> None:
     """Show every deadline, its state and the case flags.

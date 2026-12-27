@@ -55,11 +55,28 @@ cra-clock csirt --member-state GR --format json
 
 Three example cases show a vulnerability with its final report next, an incident whose notification is due soon with required fields missing, and a case recorded as not reported: see [`docs/examples/`](https://github.com/samy-difallah/cra-clock/tree/main/docs/examples), and try `cra-clock --root docs/examples status`. Their deadlines fall in late 2026, so run today their unfiled deadlines show as overdue; the tests show them as of 1 December 2026, 09:00 UTC.
 
-Times are RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. The current time is rounded up to a whole second; the times you give are kept as given. Reports are recorded in the order the reporting platform takes them: early warning, notification, final report. Fill in `case.yaml` by hand and run `draft` again until no required field is missing: its table groups the fields by what the platform requires, missing ones first, and keeps the empty optional ones so that you see what else can be given. `validate` exits with code 1 when it finds a problem, `draft` when a required field is still missing (the draft is written all the same), `record` when it refuses an event, and `status` when a case cannot be loaded (the other cases are shown all the same); an overdue deadline does not change the exit code. Every command exits with code 1 when a file cannot be read or written, and so do `status` and `validate` when the root folder does not exist, rather than show no case. A case is given by its ID, such as `2026-0001`, never by its path: anything else is a usage error, exit code 2. Every error goes to stderr and starts with `Error:`, with what to do next on the line below when cra-clock knows it. `validate` lists every case, valid or not, with its problems under it; the closing summary goes to stderr.
+- **Times**: RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. The current time is rounded up to a whole second; the times you give are kept as given.
+- **Filling in a case**: edit `case.yaml` by hand and run `draft` again until no required field is missing. Its table groups the fields by what the platform requires, missing ones first, and keeps the empty optional ones so that you see what else can be given.
+- **Filing order**: reports are recorded in the order the reporting platform takes them: early warning, notification, final report.
+- **Validation**: `validate` lists every case, valid or not, with its problems under it; the closing summary goes to stderr.
+- **Errors**: every error goes to stderr and starts with `Error:`, with what to do next on the line below when cra-clock knows it.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| `0` | Success. An overdue deadline does not change the exit code. |
+| `1` | `validate` found a problem. |
+| `1` | `draft` left a required field missing; the draft is written all the same. |
+| `1` | `record` refused an event. |
+| `1` | A case could not be loaded; `status` shows the other cases all the same. |
+| `1` | `csirt CASE` found no `manufacturer.establishment` in the case. |
+| `1` | A file could not be read or written, or the root folder of `status` or `validate` does not exist. |
+| `2` | Usage error, such as a case given by its path instead of its ID (`2026-0001`). |
 
 Deadlines are computed from the recorded facts only: the early warning is due 24 hours and the notification 72 hours after `aware_at`; the final report 14 days after the `fix-available` event for a vulnerability, and one calendar month after the filed notification for an incident. Periods are exact durations, never extended past a weekend or holiday. A deadline whose trigger is not recorded is `waiting`; a `--not-reported` decision turns every unfiled deadline into `not_required`. `status` also flags what a case still lacks: a decision, the fix date, required fields of the next report to file, or a report filed late. Its table marks the next deadline with `▶` and shows times to the minute, in UTC then in local time; the JSON holds the exact times and the rule IDs.
 
-The coordinating CSIRT is the one of the Member State recorded in `manufacturer.establishment` (`basis` and `member_state`, the outcome of the Article 14(7) choice, which cra-clock never makes); `csirt CASE` exits with code 1 when the case does not record it. The bundled table has one CSIRT per EU Member State: the Member States and their websites come from ENISA's list of CSIRTs designated as coordinators, and the names from the CSIRTs Network member list; `csirt` shows both sources and the retrieval date, and never breaks a link, so that you can copy it. The reporting platform pre-fills the coordinator: `csirt` lets you check it before filing. Member States are ISO 3166-1 alpha-2 codes, so Greece is `GR`, not `EL`.
+The coordinating CSIRT is the one of the Member State recorded in `manufacturer.establishment` (`basis` and `member_state`, the outcome of the Article 14(7) choice, which cra-clock never makes). The bundled table has one CSIRT per EU Member State: the Member States and their websites come from ENISA's list of CSIRTs designated as coordinators, and the names from the CSIRTs Network member list; `csirt` shows both sources and the retrieval date, and never breaks a link, so that you can copy it. The reporting platform pre-fills the coordinator: `csirt` lets you check it before filing. Member States are ISO 3166-1 alpha-2 codes, so Greece is `GR`, not `EL`.
 
 ## Python library
 

@@ -61,6 +61,33 @@ Deadlines are computed from the recorded facts only: the early warning is due 24
 
 The coordinating CSIRT is the one of the Member State recorded in `manufacturer.establishment` (`basis` and `member_state`, the outcome of the Article 14(7) choice, which cra-clock never makes); `csirt CASE` exits with code 1 when the case does not record it. The bundled table has one CSIRT per EU Member State: the Member States and their websites come from ENISA's list of CSIRTs designated as coordinators, and the names from the CSIRTs Network member list; `csirt` shows both sources and the retrieval date, and never breaks a link, so that you can copy it. The reporting platform pre-fills the coordinator: `csirt` lets you check it before filing. Member States are ISO 3166-1 alpha-2 codes, so Greece is `GR`, not `EL`.
 
+## Python library
+
+The command line is a thin layer over a library. This example reads one of the example cases, from a clone of the repository:
+
+```python
+from datetime import UTC, datetime
+from pathlib import Path
+
+from cra_clock import build_draft, compute_status, load_case
+from cra_clock.models import Report
+
+folder = load_case(Path("docs/examples/2026-0002"))
+now = datetime(2026, 12, 1, 9, tzinfo=UTC)
+
+for deadline in compute_status(folder, now).deadlines:
+    print(deadline.report, deadline.state, deadline.due_at)
+# early_warning filed_late 2026-11-29 12:00:00+00:00
+# notification due_soon 2026-12-01 12:00:00+00:00
+# final_report waiting None
+
+draft = build_draft(folder, Report.NOTIFICATION, now)
+print(draft.missing)
+# ['i32', 'i39']
+```
+
+The library never reads the clock: a function that depends on the current time takes it as `now`, a `datetime` with a timezone. `load_case` raises `CaseError` with every problem of the case at once. `open_case`, `record_event` and `find_csirt` cover the other commands.
+
 ## Data contract
 
 JSON Schemas describe the case file (`case.yaml`), the event lines (`events.jsonl`), the report drafts and the status document: see [`schemas/`](https://github.com/samy-difallah/cra-clock/tree/main/schemas). Report fields follow version 1.7 of ENISA's Single Reporting Platform glossary.

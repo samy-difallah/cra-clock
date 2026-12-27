@@ -134,7 +134,8 @@ def case_paths(ctx: typer.Context, case: str | None) -> list[Path]:
         The folder of that case, or every case folder, sorted.
 
     Raises:
-        typer.Exit: With ``EXIT_PROBLEMS`` when the root cannot be read.
+        typer.Exit: With ``EXIT_PROBLEMS`` when every case is asked for
+            and the root does not exist or cannot be read.
     """
     root = root_of(ctx)
     if case is not None:
@@ -149,8 +150,10 @@ def case_paths(ctx: typer.Context, case: str | None) -> list[Path]:
                 for entry in entries
                 if entry.is_dir() and not entry.name.startswith(".")
             )
-    except (FileNotFoundError, NotADirectoryError):
-        return []
+    except FileNotFoundError:
+        fail_root(root, "does not exist")
+    except NotADirectoryError:
+        fail_root(root, "is not a folder")
     except OSError as error:
         fail_file("read", error)
 
@@ -247,6 +250,22 @@ def fail(error: CaseError, hint: str | None = None) -> NoReturn:
     """
     print_problems(error, hint)
     raise typer.Exit(EXIT_PROBLEMS)
+
+
+def fail_root(root: Path, reason: str) -> NoReturn:
+    """Show on stderr why the root holds no case, then exit.
+
+    Args:
+        root: The ``--root`` in use.
+        reason: What is wrong with it, such as ``does not exist``.
+
+    Raises:
+        typer.Exit: Always, with ``EXIT_PROBLEMS``.
+    """
+    fail(
+        CaseError([Problem(None, f"no case root: {root} {reason}")]),
+        "give the folder of your cases with --root DIR",
+    )
 
 
 def fail_file(action: str, error: OSError) -> NoReturn:

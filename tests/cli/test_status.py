@@ -125,7 +125,8 @@ def test_the_table_survives_an_output_that_is_not_utf_8(tmp_path):
 
 
 def test_an_empty_root_has_no_case(invoke):
-    """No root folder yet: an empty document, exit 0."""
+    """Nothing opened there yet: an empty document, exit 0."""
+    invoke.root.mkdir()
     result = invoke("status", "--format", "json")
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["cases"] == []

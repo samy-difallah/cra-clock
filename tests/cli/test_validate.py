@@ -88,8 +88,9 @@ def test_the_markers_survive_an_output_that_is_not_utf_8(tmp_path):
     assert "? 2026-0009  2 problems" in _plain(result.stdout)
 
 
-def test_a_missing_root_has_no_case(invoke):
+def test_an_empty_root_has_no_case(invoke):
     """Before the first ``open``, there is nothing to check."""
+    invoke.root.mkdir()
     result = invoke("validate")
     assert result.exit_code == 0
     assert result.stdout == ""

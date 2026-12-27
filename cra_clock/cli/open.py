@@ -12,6 +12,7 @@ from cra_clock.cli.options import (
     current_time,
     fail,
     fail_file,
+    fail_root,
     in_options,
     parse_time,
     root_of,
@@ -58,6 +59,9 @@ def open_command(
         )
     except CaseError as error:
         fail(in_options(error))
+    except FileExistsError:
+        # Only the root: a case ID already taken makes open_case try the next.
+        fail_root(root_of(ctx), "is not a folder")
     except OSError as error:
         fail_file("write", error)
     case = folder.path.name

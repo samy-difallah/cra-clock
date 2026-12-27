@@ -25,6 +25,53 @@ MISSING = {
     ("2026-0003", "final-report"): ["16", "17", "v22", "v23", "v24", "v25"],
 }
 
+INCIDENT_BLOCK = """\
+2026-0002  Ransomware on the build servers
+incident · decision: reported   fields missing    filed late
+                                           Due UTC            Remaining
+Report                     State           local +01:00       or filed
+───────────────────────────────────────────────────────────────────────────────
+  Early warning · 24 h     filed late      2026-11-29 12:00   2026-11-29 15:30
+                                           2026-11-29 13:00   2026-11-29 16:30
+▶ Notification · 72 h      due soon        2026-12-01 12:00   0d 03h 00m left
+                                           2026-12-01 13:00
+  Final report · 1 month   waiting
+  Missing for the notification: i32 i39
+  → cra-clock --root {root} draft 2026-0002 notification
+"""
+
+NOTIFICATION_DRAFT = """\
+2026-0002  Notification draft
+incident · SRP glossary 1.7 · 2 required fields missing
+SRP    Field                                Value
+────────────────────────────────────────────────────────────────────────────────
+       Missing
+i32    General information about the        missing
+       nature of the incident
+i39    Initial assessment                   missing
+
+       Copied from the previous report
+i31    Suspected of unlawful or malicious   Yes
+       acts
+
+       Optional
+15     Considered sensitivity of            —
+       information
+16     Corrective or mitigating measures    The build servers are offline;
+       taken                                releases are paused.
+17     Corrective or mitigating measures    —
+       users can take
+18     Attack vector                        —
+i33    Applied and ongoing mitigation       —
+       measures
+i34    Severity of the incident             —
+i35    Impact of the incident               —
+i36    Type of threat or root cause         —
+i38    Date and time the incident           2026-11-27 23:15:00 UTC
+       occurred                             2026-11-28 00:15:00 local +01:00
+40     AR note                              —
+"""
+
 
 def _plain(output):
     """Strip the terminal styles CI forces into Rich output."""
@@ -55,22 +102,45 @@ def test_status_sorts_the_examples_and_shows_their_states(invoke):
     assert not_reported["flags"] == []
 
 
-def test_status_table_ends_with_the_disclaimer(invoke):
-    """The table is shown at the fixed now, then the disclaimer."""
+@pytest.mark.usefixtures("paris")
+@pytest.mark.parametrize("columns", ["80", "120", None])
+def test_status_table_has_one_layout_at_every_width(
+    invoke, monkeypatch, columns
+):
+    """At 80 columns, at 120 and piped, nothing is cut nor wrapped."""
+    if columns is None:
+        monkeypatch.delenv("COLUMNS", raising=False)
+    else:
+        monkeypatch.setenv("COLUMNS", columns)
     result = invoke("status")
     assert result.exit_code == 0, result.output
-    output = _plain(result.stdout)
-    assert "Status at 2026-12-01T09:00:00Z" in output
-    assert output.rstrip().splitlines()[-1].startswith(DISCLAIMER_START)
+    lines = [line.rstrip() for line in _plain(result.stdout).splitlines()]
+    assert lines[0] == (
+        "Status at 2026-12-01 09:00 UTC (10:00 local)"
+        "  ·  3 cases  ·  1 due soon"
+    )
+    output = "\n".join(lines)
+    block = INCIDENT_BLOCK.format(root=invoke.root)
+    assert f"\n\n{block}\n" in output
+    order = [output.index(f"\n{case_id}  ") for case_id in STATES]
+    assert order == sorted(order)
+    assert f"\n\n{DISCLAIMER_START}" in output
 
 
-def test_status_table_shows_case_ids_and_rule_ids_whole(invoke):
-    """Every case and deadline can be told apart in a narrow terminal."""
-    output = _plain(invoke("status").stdout)
-    for case_id in STATES:
-        assert case_id in output
-    for rule_id in ("early_warning.24h", "notification.72h"):
-        assert rule_id in output
+@pytest.mark.usefixtures("paris")
+def test_status_table_shows_each_offset_when_they_differ(invoke):
+    """Daylight saving time ends between the deadlines of one case."""
+    path = invoke.root / "2026-0001" / "case.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert text.count("aware_at: '2026-11-23") == 1
+    path.write_text(
+        text.replace("aware_at: '2026-11-23", "aware_at: '2026-10-23"),
+        encoding="utf-8",
+    )
+    output = _plain(invoke("status", "2026-0001").stdout)
+    assert "local +" not in output
+    assert "+02:00" in output
+    assert "+01:00" in output
 
 
 @pytest.mark.parametrize(("case_id", "report"), list(MISSING))
@@ -86,16 +156,23 @@ def test_draft_writes_and_shows_each_report(invoke, case_id, report):
     assert json.loads(written.read_text(encoding="utf-8")) == draft
 
 
-def test_draft_table_lists_missing_fields_first(invoke):
-    """The notification of the incident starts with its two gaps."""
+@pytest.mark.usefixtures("paris")
+@pytest.mark.parametrize("columns", ["80", "120", None])
+def test_draft_table_groups_the_fields_by_section(
+    invoke, monkeypatch, columns
+):
+    """Missing fields lead; only the values use a wider terminal."""
+    if columns is None:
+        monkeypatch.delenv("COLUMNS", raising=False)
+    else:
+        monkeypatch.setenv("COLUMNS", columns)
     result = invoke("draft", "2026-0002", "notification")
     assert result.exit_code == EXIT_PROBLEMS
-    output = _plain(result.stdout)
-    srp_ids = [
-        cell
-        for line in output.splitlines()
-        if line.startswith("│") and (cell := line.split("│")[1].strip())
-    ]
-    assert srp_ids[:3] == ["i32", "i39", "15"]
-    assert "2 required field(s) missing" in output
-    assert output.rstrip().splitlines()[-1].startswith(DISCLAIMER_START)
+    lines = [line.rstrip() for line in _plain(result.stdout).splitlines()]
+    output = "\n".join(lines)
+    assert max(len(line) for line in lines) <= int(columns or 80)
+    if columns == "120":
+        value = "The build servers are offline; releases are paused."
+        assert value in output
+    else:
+        assert output.startswith(f"{NOTIFICATION_DRAFT}\n{DISCLAIMER_START}")

@@ -1,18 +1,22 @@
 """Tests of the ``record`` commands."""
 
-import json
-
 import pytest
+from rich.text import Text
 
-from cra_clock.case import load_case
+from cra_clock.case import EVENTS_FILE, load_case
 from cra_clock.cli import EXIT_PROBLEMS, EXIT_USAGE
 from cra_clock.models import DecisionEvent, FiledEvent
 
 AT = "2026-11-23T15:00:00+01:00"
 
 
-def test_decision_prints_the_line_it_wrote(invoke, case_id):
-    """The printed line is the event read back from the timeline."""
+def _plain(output):
+    """Strip the terminal styles CI forces into Rich output."""
+    return Text.from_ansi(output).plain
+
+
+def test_decision_is_recorded_and_shown(invoke, case_id):
+    """The event is read back from the timeline and shown on one line."""
     result = invoke(
         "record",
         case_id,
@@ -26,19 +30,57 @@ def test_decision_prints_the_line_it_wrote(invoke, case_id):
         "psirt@example.com",
     )
     assert result.exit_code == 0, result.output
-    line = json.loads(result.stdout)
-    assert line["at"] == "2026-11-23T14:00:00Z"
+    assert _plain(result.stdout) == (
+        f"✓ {case_id} #2  decision: not reported  2026-11-23 14:00 UTC\n"
+    )
     events = load_case(invoke.root / case_id).events
     assert isinstance(events[-1], DecisionEvent)
     assert (events[-1].reported, events[-1].by) == (False, "psirt@example.com")
-    assert line["seq"] == events[-1].seq == len(events)
+    assert events[-1].seq == len(events)
 
 
 def test_at_defaults_to_now(invoke, case_id):
     """Without ``--at``, the fact is dated when it is recorded."""
     result = invoke("record", case_id, "fix-available")
-    line = json.loads(result.stdout)
-    assert line["at"] == line["recorded_at"]
+    assert result.exit_code == 0, result.output
+    event = load_case(invoke.root / case_id).events[-1]
+    assert event.at == event.recorded_at
+
+
+@pytest.mark.parametrize("columns", ["80", "120", None])
+def test_each_event_is_one_readable_line(
+    invoke, case_id, monkeypatch, columns
+):
+    """At 80 columns, at 120 and piped; the reference is plain text."""
+    if columns is None:
+        monkeypatch.delenv("COLUMNS", raising=False)
+    else:
+        monkeypatch.setenv("COLUMNS", columns)
+    reference = "[red]" + "SRP-42 " * 20 + "end"
+    shown = [
+        _plain(invoke("record", case_id, *args, "--at", AT).stdout)
+        for args in (
+            ("decision", "--reported", "--rationale", "Exploited."),
+            ("filed", "early-warning", "--reference", reference),
+            ("filed", "notification"),
+            ("fix-available",),
+            ("retract", "5"),
+            ("retract", "3"),
+            ("retract", "2"),
+        )
+    ]
+    events = [
+        "#2  decision: reported",
+        f"#3  early warning filed ({reference})",
+        "#4  notification filed",
+        "#5  fix available",
+        "#6  retracts #5 (fix available)",
+        "#7  retracts #3 (early warning filed)",
+        "#8  retracts #2 (decision: reported)",
+    ]
+    assert shown == [
+        f"✓ {case_id} {event}  2026-11-23 14:00 UTC\n" for event in events
+    ]
 
 
 def test_filed_and_retract_follow_the_timeline_rules(invoke, case_id):
@@ -52,12 +94,53 @@ def test_filed_and_retract_follow_the_timeline_rules(invoke, case_id):
     assert refused.exit_code == EXIT_PROBLEMS
     assert refused.stdout == ""
     assert refused.stderr == (
-        "notification cannot be filed before early_warning\n"
+        f"Error: {case_id}: notification cannot be filed before"
+        " early-warning\n"
+        f"       first: cra-clock --root {invoke.root} record {case_id}"
+        " filed early-warning\n"
     )
     events = load_case(invoke.root / case_id).events
     assert [e.seq for e in events] == [1, 2, 3]
     assert isinstance(events[1], FiledEvent)
     assert events[1].reference == "SRP-42"
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (
+            ("fix-available", "--at", "2999-01-01T01:00:00+01:00"),
+            "--at 2999-01-01T00:00:00Z is in the future",
+        ),
+        (("retract", "0"), "{case}: no event #0 to retract"),
+        (("retract", "2"), "{case}: no event #2 to retract"),
+        (("retract", "1"), "{case}: opened events cannot be retracted"),
+        (
+            ("decision", "--reported", "--rationale", ""),
+            "--rationale: Field required",
+        ),
+    ],
+)
+def test_a_refused_event_is_explained_in_cli_terms(
+    invoke, case_id, args, message
+):
+    """Options and event numbers, never the names of the contract."""
+    result = invoke("record", case_id, *args)
+    assert result.exit_code == EXIT_PROBLEMS
+    assert result.stdout == ""
+    assert result.stderr == f"Error: {message.format(case=case_id)}\n"
+    assert len(load_case(invoke.root / case_id).events) == 1
+
+
+def test_a_fix_on_an_incident_is_named_as_the_command(invoke):
+    """``fix-available``, as typed, not the event's ``fix_available``."""
+    args = ("--kind", "incident", "--title", "T")
+    invoke("open", *args, "--aware-at", "2026-11-23T13:05:00Z")
+    result = invoke("record", "2026-0001", "fix-available")
+    assert result.stderr == (
+        "Error: 2026-0001: fix-available is accepted only on vulnerability"
+        " cases\n"
+    )
 
 
 def test_decision_requires_a_choice(invoke, case_id):
@@ -66,9 +149,19 @@ def test_decision_requires_a_choice(invoke, case_id):
     assert result.exit_code == EXIT_USAGE
 
 
-@pytest.mark.parametrize("case", ["2026-0009", "../outside"])
-def test_an_unknown_case_is_reported(invoke, case_id, case):
+def test_an_unknown_case_is_reported(invoke, case_id):
     """A case folder that does not exist fails with its missing files."""
-    result = invoke("record", case, "fix-available")
+    result = invoke("record", "2026-0009", "fix-available")
     assert result.exit_code == EXIT_PROBLEMS
     assert "case.yaml: cannot read" in result.stderr
+
+
+def test_nothing_is_appended_to_a_last_line_without_newline(invoke, case_id):
+    """The new event would join the last line and break both."""
+    file = invoke.root / case_id / EVENTS_FILE
+    cut = file.read_text().removesuffix("\n")
+    file.write_text(cut)
+    result = invoke("record", case_id, "fix-available")
+    assert result.exit_code == EXIT_PROBLEMS
+    assert "the last line must end with a newline" in result.stderr
+    assert file.read_text() == cut

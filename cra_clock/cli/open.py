@@ -1,19 +1,37 @@
 """The ``open`` command: start a case."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 
 import typer
 
-from cra_clock.case import CaseError, open_case
-from cra_clock.cli.options import fail, parse_time, root_of
+from cra_clock.case import CASE_FILE, CaseError, open_case
+from cra_clock.cli.options import (
+    ReportName,
+    command_line,
+    current_time,
+    fail,
+    fail_file,
+    fail_root,
+    in_options,
+    parse_time,
+    root_of,
+)
 from cra_clock.models import Kind
 
 
 def open_command(
     ctx: typer.Context,
-    kind: Annotated[Kind, typer.Option(help="What the case reports.")],
-    title: Annotated[str, typer.Option(help="SRP field 2.")],
+    kind: Annotated[
+        Kind,
+        typer.Option(
+            # Typer 0.27 would name the option after this metavar: --KIND.
+            "--kind",
+            metavar="KIND",
+            help="What the case reports: vulnerability or incident.",
+        ),
+    ],
+    title: Annotated[str, typer.Option(metavar="TEXT", help="SRP field 2.")],
     aware_at: Annotated[
         datetime,
         typer.Option(
@@ -29,7 +47,7 @@ def open_command(
         ),
     ] = None,
 ) -> None:
-    """Open a case: write its case.yaml and print its ID.
+    """Open a case: write its case.yaml, print its ID and what to do next.
 
     Args:
         ctx: The context, holding ``--root``.
@@ -44,9 +62,22 @@ def open_command(
             kind,
             title,
             aware_at,
-            datetime.now(UTC),
+            current_time(),
             vulnerability or (),
         )
     except CaseError as error:
-        fail(error)
-    typer.echo(folder.path.name)
+        fail(in_options(error))
+    except FileExistsError:
+        # Only the root: a case ID already taken makes open_case try the next.
+        fail_root(root_of(ctx), "is not a folder")
+    except OSError as error:
+        fail_file("write", error)
+    case = folder.path.name
+    typer.echo(case)
+    # On stderr, so that a script reads the ID alone.
+    draft = command_line(ctx, "draft", case, ReportName.EARLY_WARNING)
+    typer.secho(
+        f"Opened {case}: fill in {folder.path / CASE_FILE}, then run\n{draft}",
+        dim=True,
+        err=True,
+    )

@@ -266,6 +266,10 @@ class Case(ContractModel):
         if incident and self.vulnerabilities:
             given.insert(0, "vulnerabilities")
         if given:
-            msg = f"not allowed on a {self.kind} case: {', '.join(given)}"
+            article = "an" if incident else "a"
+            msg = (
+                f"not allowed on {article} {self.kind} case:"
+                f" {', '.join(given)}"
+            )
             raise ValueError(msg)
         return self

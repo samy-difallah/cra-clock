@@ -1,6 +1,7 @@
 """Fixtures of the example tests: a copy of the examples at a fixed now."""
 
 import shutil
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -13,13 +14,15 @@ EXAMPLES = Path(__file__).parents[2] / "docs" / "examples"
 NOW = datetime.fromisoformat("2026-12-01T09:00:00Z")
 
 
-class FixedDatetime(datetime):
-    """A ``datetime`` whose ``now`` is always ``NOW``."""
-
-    @classmethod
-    def now(cls, tz=None):
-        """Return ``NOW``, the time the examples are shown at."""
-        return NOW
+@pytest.fixture
+def paris(monkeypatch):
+    """Put the machine in the zone of Paris, whatever its own is."""
+    # A POSIX rule, so that no time zone database is needed.
+    monkeypatch.setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
 
 
 @pytest.fixture
@@ -35,7 +38,9 @@ def invoke(tmp_path, monkeypatch):
     """
     root = shutil.copytree(EXAMPLES, tmp_path / "examples")
     for command in ("status", "draft"):
-        monkeypatch.setattr(f"cra_clock.cli.{command}.datetime", FixedDatetime)
+        monkeypatch.setattr(
+            f"cra_clock.cli.{command}.current_time", lambda: NOW
+        )
     runner = CliRunner()
 
     def run(*args):

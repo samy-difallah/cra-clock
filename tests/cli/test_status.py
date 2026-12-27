@@ -4,8 +4,9 @@ import json
 import re
 
 from rich.text import Text
+from typer.testing import CliRunner
 
-from cra_clock.cli import EXIT_PROBLEMS
+from cra_clock.cli import EXIT_PROBLEMS, app
 
 
 def _plain(output):
@@ -53,7 +54,10 @@ def test_a_broken_case_does_not_hide_the_others(invoke, case_id):
     (invoke.root / ".git").mkdir()
     result = invoke("status", "--format", "json")
     assert result.exit_code == EXIT_PROBLEMS
-    assert "2026-0009/case.yaml: cannot read" in result.stderr
+    lines = result.stderr.splitlines()
+    assert lines[0].startswith("Error: ")
+    assert "2026-0009/case.yaml: cannot read" in lines[0]
+    assert all(line.startswith("Error: ") for line in lines)
     cases = json.loads(result.stdout)["cases"]
     assert [c["case_id"] for c in cases] == [case_id]
 
@@ -61,8 +65,8 @@ def test_a_broken_case_does_not_hide_the_others(invoke, case_id):
 def test_the_table_shows_states_and_ends_with_the_disclaimer(
     invoke, case_id, monkeypatch
 ):
-    """Overdue cases first, time left to the minute, the last line warns."""
-    # Wide enough that no cell wraps, so that text is found whole.
+    """Overdue cases first, how late to the minute, the last line warns."""
+    # Wide enough that the disclaimer stays on one line.
     monkeypatch.setenv("COLUMNS", "250")
     _not_reported(invoke, case_id)
     opened = invoke(
@@ -90,14 +94,39 @@ def test_the_table_shows_states_and_ends_with_the_disclaimer(
     assert "filed on time" in table
     assert "overdue" in table
     assert "not required" in table
-    assert re.search(r"-\d+d \d\dh \d\dm", table)
-    assert "decision_missing, fields_missing" in table
-    assert "local" in table
+    assert "2 cases  ·  1 overdue" in table
+    assert re.search(r"\d+d \d\dh \d\dm late", table)
+    assert re.search(
+        r"decision: none +decision missing +fields missing", table
+    )
+    assert "Missing for the notification:" in table
     assert table.splitlines()[-1].startswith("cra-clock is not legal advice")
 
 
+def test_the_draft_hint_runs_as_copied(invoke, case_id, monkeypatch):
+    """It gives the ``--root`` in use, on one line even at 80 columns."""
+    monkeypatch.setenv("COLUMNS", "80")
+    hint = f"cra-clock --root {invoke.root} draft {case_id} early-warning"
+    assert f"  → {hint}\n" in _plain(invoke("status").stdout)
+
+
+def test_the_table_survives_an_output_that_is_not_utf_8(tmp_path):
+    """Piped output on Windows has no "▶": it is replaced, no crash."""
+    runner = CliRunner(charset="cp1252")
+    root = ["--root", str(tmp_path)]
+    times = ["--aware-at", "2026-11-20T09:00:00Z"]
+    opened = runner.invoke(
+        app, [*root, "open", "--kind", "incident", "--title", "T", *times]
+    )
+    assert opened.exit_code == 0, opened.output
+    result = runner.invoke(app, [*root, "status"])
+    assert result.exit_code == 0, result.output
+    assert "? Early warning · 24 h" in _plain(result.stdout)
+
+
 def test_an_empty_root_has_no_case(invoke):
-    """No root folder yet: an empty document, exit 0."""
+    """Nothing opened there yet: an empty document, exit 0."""
+    invoke.root.mkdir()
     result = invoke("status", "--format", "json")
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["cases"] == []

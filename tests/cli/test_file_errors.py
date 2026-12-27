@@ -9,6 +9,7 @@ from cra_clock.cli import EXIT_PROBLEMS
 
 OPEN = ["open", "--kind", "incident", "--title", "T", "--aware-at"]
 AWARE_AT = "2026-11-23T14:05:00Z"
+ROOT_HINT = "       give the folder of your cases with --root DIR\n"
 
 
 def _fail_with(code):
@@ -37,11 +38,23 @@ def test_open_names_the_file_it_cannot_write(invoke, monkeypatch):
     )
 
 
-def test_open_under_a_root_that_is_a_file(invoke):
-    """The root is named when no folder can be created there."""
+@pytest.mark.parametrize("command", [["status"], ["validate"]])
+def test_a_missing_root_is_not_an_empty_one(invoke, command):
+    """A mistyped root is an error: "0 cases" would hide a deadline."""
+    assert _error(invoke(*command)) == (
+        f"Error: no case root: {invoke.root} does not exist\n{ROOT_HINT}"
+    )
+    assert not invoke.root.exists()
+
+
+@pytest.mark.parametrize(
+    "command", [["status"], ["validate"], [*OPEN, AWARE_AT]]
+)
+def test_a_root_that_is_a_file(invoke, command):
+    """The same error, whether the command reads cases or opens one."""
     invoke.root.write_text("")
-    assert _error(invoke(*OPEN, AWARE_AT)) == (
-        f"Error: cannot write {invoke.root}: file exists\n"
+    assert _error(invoke(*command)) == (
+        f"Error: no case root: {invoke.root} is not a folder\n{ROOT_HINT}"
     )
 
 

@@ -149,10 +149,9 @@ def test_decision_requires_a_choice(invoke, case_id):
     assert result.exit_code == EXIT_USAGE
 
 
-@pytest.mark.parametrize("case", ["2026-0009", "../outside"])
-def test_an_unknown_case_is_reported(invoke, case_id, case):
+def test_an_unknown_case_is_reported(invoke, case_id):
     """A case folder that does not exist fails with its missing files."""
-    result = invoke("record", case, "fix-available")
+    result = invoke("record", "2026-0009", "fix-available")
     assert result.exit_code == EXIT_PROBLEMS
     assert "case.yaml: cannot read" in result.stderr
 

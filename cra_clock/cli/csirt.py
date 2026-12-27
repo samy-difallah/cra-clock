@@ -8,7 +8,7 @@ from rich.text import Text
 
 from cra_clock.case import CASE_FILE, CaseError, Problem, load_case
 from cra_clock.cli.layout import DIM, open_console, print_heading
-from cra_clock.cli.options import Format, fail, root_of
+from cra_clock.cli.options import Format, case_path, fail
 from cra_clock.csirt import Csirt, CsirtTable, csirt_table, find_csirt
 from cra_clock.models import Establishment
 
@@ -86,7 +86,7 @@ def _establishment(ctx: typer.Context, case: str) -> Establishment:
             loaded or does not record its establishment.
     """
     try:
-        folder = load_case(root_of(ctx) / case)
+        folder = load_case(case_path(ctx, case))
     except CaseError as error:
         fail(error)
     manufacturer = folder.case.manufacturer

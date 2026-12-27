@@ -1,5 +1,6 @@
 """Options and helpers shared by the commands."""
 
+import os
 import shlex
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -10,7 +11,7 @@ from typing import Annotated, NoReturn
 import typer
 from pydantic import TypeAdapter, ValidationError
 
-from cra_clock.case import CaseError
+from cra_clock.case import CaseError, Problem
 from cra_clock.models import Timestamp
 
 # Exit codes of §9 of the design; 2 is also Click's for usage errors.
@@ -131,18 +132,27 @@ def case_paths(ctx: typer.Context, case: str | None) -> list[Path]:
 
     Returns:
         The folder of that case, or every case folder, sorted.
+
+    Raises:
+        typer.Exit: With ``EXIT_PROBLEMS`` when the root cannot be read.
     """
     root = root_of(ctx)
     if case is not None:
         return [root / case]
-    if not root.is_dir():
+    try:
+        # Not Path.is_dir: since Python 3.14 it is false for a folder that
+        # cannot be reached, which would hide its case.
+        with os.scandir(root) as entries:
+            # Dot folders are not cases: a root kept in git holds .git.
+            return sorted(
+                root / entry.name
+                for entry in entries
+                if entry.is_dir() and not entry.name.startswith(".")
+            )
+    except (FileNotFoundError, NotADirectoryError):
         return []
-    # Dot folders are not cases: a root kept in git holds .git.
-    return sorted(
-        path
-        for path in root.iterdir()
-        if path.is_dir() and not path.name.startswith(".")
-    )
+    except OSError as error:
+        fail_file("read", error)
 
 
 def root_of(ctx: typer.Context) -> Path:
@@ -237,3 +247,18 @@ def fail(error: CaseError, hint: str | None = None) -> NoReturn:
     """
     print_problems(error, hint)
     raise typer.Exit(EXIT_PROBLEMS)
+
+
+def fail_file(action: str, error: OSError) -> NoReturn:
+    """Show on stderr which file failed and why, then exit.
+
+    Args:
+        action: What could not be done: ``read`` or ``write``.
+        error: The error of the operating system, naming the file.
+
+    Raises:
+        typer.Exit: Always, with ``EXIT_PROBLEMS``.
+    """
+    reason = str(error.strerror).lower()
+    msg = f"cannot {action} {error.filename}: {reason}"
+    fail(CaseError([Problem(None, msg)]))

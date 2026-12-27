@@ -108,6 +108,7 @@ def open_case(
     Raises:
         CaseError: When the values break the contract (nothing is then
             written) or when the year has no free case ID left.
+        OSError: When the folder or a file cannot be written.
     """
     data: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
@@ -155,6 +156,7 @@ def record_event(
     Raises:
         CaseError: When the event breaks the contract or the rules of
             the timeline; nothing is then written.
+        OSError: When the timeline cannot be written.
     """
     # shortcut: assumes one writer per case between load_case and this
     # append; re-read the timeline first if concurrent recording appears.

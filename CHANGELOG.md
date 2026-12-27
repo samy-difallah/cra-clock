@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.1.1 - 2026-12-27
+
+### Bug fixes
+
+- **case**: Report a last event line without its final newline (#14)
+- **cli**: Round the current time up to a whole second (#15)
+- **cli**: Lay out status in aligned tables readable at 80 columns (#16)
+- **cli**: Lay out draft in sections readable at 80 columns (#17)
+- **cli**: Lay out csirt like the other commands, links whole (#18)
+- **cli**: Group validate problems by case, with a marker and a summary (#19)
+- **cli**: Show recorded events as readable lines and hint what follows open (#20)
+- **cli**: Show every error in one format and in command-line terms (#21)
+- **cli**: Show file errors as a message, never a traceback (#22)
+- **cli**: Report a root that does not exist instead of showing no case (#23)
+- **cli**: Refuse a CASE that is not a case ID as a usage error (#24)
+- **cli**: Show help with plain argument names, aligned and in workflow order (#25)
+
+### Documentation
+
+- **readme**: Show the Python library and split the usage notes (#26)
+
 ## 0.1.0 - 2026-12-20
 
 ### Features

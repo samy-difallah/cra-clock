@@ -168,7 +168,7 @@ def decision(
             "--reported/--not-reported", help="Whether the case is reported."
         ),
     ],
-    rationale: Annotated[str, typer.Option(help="Why.")],
+    rationale: Annotated[str, typer.Option(metavar="TEXT", help="Why.")],
     at: At = None,
     by: By = None,
 ) -> None:
@@ -207,7 +207,14 @@ def fix_available(ctx: typer.Context, at: At = None, by: By = None) -> None:
 @record_app.command(help="Record that a report was filed on the SRP.")
 def filed(
     ctx: typer.Context,
-    report: Annotated[ReportName, typer.Argument(help="The report filed.")],
+    report: Annotated[
+        ReportName,
+        typer.Argument(
+            metavar="REPORT",
+            help="The report filed: early-warning, notification or"
+            " final-report.",
+        ),
+    ],
     reference: Annotated[
         str | None,
         typer.Option(metavar="ID", help="The SRP notification ID."),
@@ -236,7 +243,10 @@ def filed(
 def retract(
     ctx: typer.Context,
     seq: Annotated[
-        int, typer.Argument(help="The number of the event: 4 for #4.")
+        int,
+        typer.Argument(
+            metavar="SEQ", help="The number of the event: 4 for #4."
+        ),
     ],
     at: At = None,
     by: By = None,

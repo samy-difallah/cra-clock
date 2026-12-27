@@ -37,6 +37,10 @@ class Format(StrEnum):
     JSON = "json"
 
 
+# Typer's own brackets around choices change between its versions.
+FORMAT_METAVAR = f"[{'|'.join(Format)}]"
+
+
 class ReportName(StrEnum):
     """A report, as the command line names it."""
 
@@ -113,7 +117,10 @@ By = Annotated[
 ]
 """The ``--by`` option of ``record``."""
 
-CaseId = Annotated[str, typer.Argument(metavar="CASE", help="The case ID.")]
+CaseId = Annotated[
+    str,
+    typer.Argument(metavar="CASE", help="The case ID, such as 2026-0001."),
+]
 """The case argument, a folder name under the root."""
 
 

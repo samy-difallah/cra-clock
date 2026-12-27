@@ -22,8 +22,16 @@ from cra_clock.models import Kind
 
 def open_command(
     ctx: typer.Context,
-    kind: Annotated[Kind, typer.Option(help="What the case reports.")],
-    title: Annotated[str, typer.Option(help="SRP field 2.")],
+    kind: Annotated[
+        Kind,
+        typer.Option(
+            # Typer 0.27 would name the option after this metavar: --KIND.
+            "--kind",
+            metavar="KIND",
+            help="What the case reports: vulnerability or incident.",
+        ),
+    ],
+    title: Annotated[str, typer.Option(metavar="TEXT", help="SRP field 2.")],
     aware_at: Annotated[
         datetime,
         typer.Option(

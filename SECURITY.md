@@ -12,4 +12,6 @@ Include the affected version, the steps to reproduce and the impact you observed
 
 ## Scope
 
-cra-clock stores case files, report drafts and an evidence log on the local disk. Issues of interest include tampering with the evidence log that goes undetected, wrong deadline computations, unsafe parsing of case files, and data leaving the machine without the user asking.
+cra-clock stores case files, report drafts and an evidence log on the local disk. Issues of interest include cra-clock itself losing or altering recorded events, wrong deadline computations, unsafe parsing of case files, and data leaving the machine without the user asking.
+
+cra-clock cannot tell yet whether the evidence log was edited by hand: `validate` checks that the log follows the format and the rules of the timeline, not that nobody changed it. Anyone who can write to a case folder can rewrite its history, so this is a known limit, not a vulnerability to report. A hash chain over the events is planned for v0.2; until then, keep case folders in git to have a separate record of every change.

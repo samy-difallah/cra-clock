@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "cra-clock"
 # Set by each release step from git cliff --bumped-version.
-version = "0.1.1"
+version = "0.1.2"
 description = "Open-source case management for EU Cyber Resilience Act Article 14 reporting: deadlines, report drafts and evidence."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -20,7 +20,7 @@ keywords = [
     "vulnerability",
 ]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Information Technology",
     "Programming Language :: Python :: 3",
@@ -58,6 +58,7 @@ cra-clock = "cra_clock.cli:app"
 [project.urls]
 Repository = "https://github.com/samy-difallah/cra-clock"
 Issues = "https://github.com/samy-difallah/cra-clock/issues"
+Changelog = "https://github.com/samy-difallah/cra-clock/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["cra_clock"]

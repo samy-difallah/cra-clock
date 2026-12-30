@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.1.2 - 2026-12-30
+
+### Documentation
+
+- **security**: State that log tampering is not detected yet (#29)
+- **readme**: Show the deadlines as a table (#30)
+- **readme**: Link the regulation, the platform and the design (#31)
+- **readme**: Mark v0.1 as released in the roadmap (#32)
+- **readme**: Show command output as terminal images (#34)
+
+### Build
+
+- Mark the package as alpha and link its changelog (#33)
+
 ## 0.1.1 - 2026-12-27
 
 ### Bug fixes

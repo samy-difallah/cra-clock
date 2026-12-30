@@ -126,7 +126,7 @@ JSON Schemas describe the case file (`case.yaml`), the event lines (`events.json
 
 Each milestone ships as one release series.
 
-- **v0.1**: case folders and events, deadlines and status, report drafts with validation, CSIRT lookup.
+- **v0.1** (released): case folders and events, deadlines and status, report drafts with validation, CSIRT lookup.
 - **v0.2** (planned): evidence for an auditor, with a hash chain over the events, an exploitation check against CISA KEV and the EUVD exploited list (only when asked), and an audit export.
 - **v0.3** (planned): copy-ready text laid out like the reporting platform's form, a draft of the user notice (Article 14(8)), several products per case.
 - **v0.4** (planned): reminders by email or chat, and import of cases from CSV or JSON.

@@ -2,9 +2,11 @@
 
 <p align="center"><a href="https://pypi.org/project/cra-clock/"><img src="https://img.shields.io/pypi/v/cra-clock" alt="PyPI version"></a> <a href="https://pypi.org/project/cra-clock/"><img src="https://img.shields.io/pypi/pyversions/cra-clock" alt="Python versions"></a> <a href="https://github.com/samy-difallah/cra-clock/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/samy-difallah/cra-clock/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a> <a href="https://github.com/samy-difallah/cra-clock/blob/main/LICENSE"><img src="https://img.shields.io/github/license/samy-difallah/cra-clock" alt="License"></a></p>
 
-Open-source case manager for EU Cyber Resilience Act Article 14 reporting: tracks every deadline from the moment you become aware, drafts the reports field by field as ENISA's reporting platform expects them, and keeps the evidence.
+Open-source case manager for EU Cyber Resilience Act [Article 14](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng#art_14) reporting: tracks every deadline from the moment you become aware, drafts the reports field by field as ENISA's [reporting platform](https://www.enisa.europa.eu/topics/product-security/single-reporting-platform-srp) expects them, and keeps the evidence.
 
 cra-clock is not legal advice: it records the decisions people make and never decides whether a case must be reported.
+
+The [design document](https://github.com/samy-difallah/cra-clock/blob/main/docs/design.md) describes the data contract, the deadline rules and their official sources.
 
 ## Installation
 

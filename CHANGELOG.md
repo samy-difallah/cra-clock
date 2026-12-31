@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.1.3 - 2026-12-31
+
+### Bug fixes
+
+- **reports**: Follow SRP glossary 1.8 (#38)
+- **case**: Say how to quote yes, no and numbers in case files (#39)
+
+### Build
+
+- Write the author name without capitals (#37)
+
 ## 0.1.2 - 2026-12-30
 
 ### Documentation

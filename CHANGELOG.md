@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.1.4 - 2026-12-31
+
+### Bug fixes
+
+- **case**: Refuse a repeated fix or filing, which moved deadlines later (#42)
+- **case**: Refuse impossible dates, which delayed deadlines or hid late filings (#43)
+- **cli**: Say in plain words what each command and option does (#44)
+
+### Documentation
+
+- **design**: Plan open --id and the renaming of --root to --cases-dir in v0.2 (#45)
+
+### Miscellaneous
+
+- **github**: Add issue forms for bugs and feature requests (#46)
+
 ## 0.1.3 - 2026-12-31
 
 ### Bug fixes

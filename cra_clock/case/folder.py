@@ -30,9 +30,11 @@ from cra_clock.models import (
     Event,
     EventType,
     Kind,
+    MeasureExpected,
     ProductClass,
     ProductType,
     SourceType,
+    SuspectedMalicious,
 )
 
 CASE_FILE = "case.yaml"
@@ -41,6 +43,12 @@ CASE_SEQ_DIGITS = 4
 MAX_CASE_SEQ = 10**CASE_SEQ_DIGITS - 1
 # Lets open_case validate its input before an ID is claimed.
 _PLACEHOLDER_ID = "0000-0000"
+_YAML_STRING = "tag:yaml.org,2002:str"
+# The choices YAML reads as booleans when they are not quoted.
+_QUOTED_CHOICES = {
+    "measure_expected_shortly": MeasureExpected,
+    "suspected_malicious": SuspectedMalicious,
+}
 _DESIGN_URL = (
     "https://github.com/samy-difallah/cra-clock/blob/main/docs/design.md"
 )
@@ -128,7 +136,7 @@ def open_case(
         raise CaseError(
             [
                 Problem(None, message, field=dotted(location))
-                for location, message in validation_errors(error, data)
+                for location, message, _ in validation_errors(error, data)
             ]
         ) from error
     path = _claim_case_folder(root, year)
@@ -173,7 +181,7 @@ def record_event(
         raise CaseError(
             [
                 Problem(None, message, field=dotted(location))
-                for location, message in validation_errors(error, data)
+                for location, message, _ in validation_errors(error, data)
             ]
         ) from error
     if message := check_event(folder.case.kind, folder.events, new):
@@ -240,8 +248,12 @@ def _case_template(case: Case) -> str:
         if case.kind is Kind.INCIDENT
         else INCIDENT_ONLY_DETAILS
     )
+    choices = {
+        name: "  # " + ", ".join(f'"{choice}"' for choice in enum)
+        for name, enum in _QUOTED_CHOICES.items()
+    }
     details = "".join(
-        f'#   {name}: ""\n'
+        f'#   {name}: ""{choices.get(name, "")}\n'
         for name in Details.model_fields
         if name not in foreign
     )
@@ -320,8 +332,13 @@ def _read_case_file(path: Path, problems: list[Problem]) -> Case | None:
         case = Case.model_validate(data)
     except ValidationError as error:
         found.extend(
-            Problem(file, message, _line(node, location), dotted(location))
-            for location, message in validation_errors(error, data)
+            Problem(
+                file,
+                message + _quoting_hint(node, location, message, error_type),
+                _locate(node, location)[0],
+                dotted(location),
+            )
+            for location, message, error_type in validation_errors(error, data)
         )
         case = None
     problems.extend(sorted(found, key=lambda problem: problem.line or 0))
@@ -332,25 +349,59 @@ def _read_case_file(path: Path, problems: list[Problem]) -> Case | None:
             Problem(
                 file,
                 f"must match the folder name {path.name!r}",
-                _line(node, ("id",)),
+                _locate(node, ("id",))[0],
                 "id",
             )
         )
     return case
 
 
-def _line(node: yaml.Node | None, path: FieldPath) -> int | None:
-    """Find the line of a field in the YAML nodes.
+def _quoting_hint(
+    root: yaml.Node | None, path: FieldPath, message: str, error_type: str
+) -> str:
+    """Tell when quotes are what is wrong with a value.
+
+    YAML reads an unquoted ``no`` as false and ``1.0`` as a number, so
+    the message alone asks for what the person believes they wrote.
+
+    Args:
+        root: The document's root node.
+        path: The field path.
+        message: The message of the error.
+        error_type: Its Pydantic type.
+
+    Returns:
+        What to write instead, to add to the message, or nothing.
+    """
+    if error_type == "bool_type":
+        return "; write true or false, without quotes"
+    node = _locate(root, path)[1]
+    if not isinstance(node, yaml.ScalarNode) or node.tag == _YAML_STRING:
+        return ""
+    if error_type == "string_type":
+        return f'; write "{node.value}", with the quotes'
+    # YAML also reads No and NO as false; the choices are in lowercase.
+    choice = node.value.lower()
+    if error_type == "enum" and f"'{choice}'" in message:
+        return f'; write "{choice}", with the quotes'
+    return ""
+
+
+def _locate(
+    node: yaml.Node | None, path: FieldPath
+) -> tuple[int | None, yaml.Node | None]:
+    """Find the line and the value of a field in the YAML nodes.
 
     Args:
         node: The document's root node, ``None`` for an empty file.
         path: The field path; a missing field points at its parent.
 
     Returns:
-        The line number, from 1, of the deepest key or item found.
+        The line number, from 1, of the deepest key or item found, and
+        the node of its value.
     """
     if node is None:
-        return None
+        return None, None
     line = node.start_mark.line
     for segment in path:
         if isinstance(node, yaml.MappingNode):
@@ -369,7 +420,7 @@ def _line(node: yaml.Node | None, path: FieldPath) -> int | None:
             line = node.start_mark.line
         else:
             break
-    return line + 1
+    return line + 1, node
 
 
 def _duplicate_keys(file: Path, root: yaml.Node | None) -> list[Problem]:
@@ -454,7 +505,7 @@ def _read_events(
         except ValidationError as error:
             problems.extend(
                 Problem(file, message, number, dotted(location))
-                for location, message in validation_errors(error, data)
+                for location, message, _ in validation_errors(error, data)
             )
             continue
         if event.seq != number:

@@ -75,7 +75,7 @@ cra-clock csirt --member-state GR --format json
 The `status` and `draft` images show the three example cases of [`docs/examples/`](https://github.com/samy-difallah/cra-clock/tree/main/docs/examples) as of 1 December 2026, 09:00 UTC. Try them from a clone of the repository with `cra-clock --root docs/examples status`: run today, their unfiled deadlines show as overdue.
 
 - **Times**: RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. The current time is rounded up to a whole second; the times you give are kept as given.
-- **Filling in a case**: edit `case.yaml` by hand and run `draft` again until no required field is missing. Its table groups the fields by what the platform requires, missing ones first, and keeps the empty optional ones so that you see what else can be given.
+- **Filling in a case**: edit `case.yaml` by hand and run `draft` again until no required field is missing. Its table groups the fields by what the platform requires, missing ones first, and keeps the empty optional ones so that you see what else can be given. Put the answers `"yes"` and `"no"` and versions such as `"1.0"` in quotes: YAML reads them as something else than text without them.
 - **Filing order**: reports are recorded in the order the reporting platform takes them: early warning, notification, final report.
 - **Validation**: `validate` lists every case, valid or not, with its problems under it; the closing summary goes to stderr.
 - **Errors**: every error goes to stderr and starts with `Error:`, with what to do next on the line below when cra-clock knows it.

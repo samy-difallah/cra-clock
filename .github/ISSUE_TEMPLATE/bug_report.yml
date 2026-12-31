@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a wrong result, a crash or an error message.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        **This issue is public: never paste a real case.** Reproduce the
+        problem on a case with made-up data. Security vulnerabilities,
+        including wrong deadlines and lost or altered events, are not reported
+        here: follow
+        [SECURITY.md](https://github.com/samy-difallah/cra-clock/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: cra-clock version
+      description: The output of `cra-clock -V`.
+      placeholder: cra-clock 0.1.3
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: The output of `python --version`.
+      placeholder: Python 3.12.7
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The command or library call that shows the problem.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: case
+    attributes:
+      label: Case files
+      description: >-
+        The smallest `case.yaml`, and `events.jsonl` if it matters, that
+        reproduce it, with made-up data only.
+      render: yaml
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: >-
+        What you expected, and why (a section of the design document, a field
+        of the SRP glossary).
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead, with the full output or traceback.
+      render: text
+    validations:
+      required: true

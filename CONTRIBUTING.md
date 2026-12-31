@@ -2,6 +2,10 @@
 
 Thanks for your interest in cra-clock. This guide covers the conventions every change follows. The design document, [docs/design.md](docs/design.md), is the reference for every decision: read it before proposing a feature.
 
+## Issues
+
+Report bugs and propose features through the [issue forms](https://github.com/samy-difallah/cra-clock/issues/new/choose). Issues are public: never paste a real case, reproduce the problem with made-up data. Security vulnerabilities are reported privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
+
 ## Scope
 
 Work happens one roadmap milestone at a time: the current milestone is the first one in the design document that has no release yet. Features of later milestones are not accepted ahead of time. When the design document is silent or ambiguous, open an issue to discuss it before writing code.

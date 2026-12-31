@@ -30,9 +30,11 @@ from cra_clock.models import (
     Event,
     EventType,
     Kind,
+    MeasureExpected,
     ProductClass,
     ProductType,
     SourceType,
+    SuspectedMalicious,
 )
 
 CASE_FILE = "case.yaml"
@@ -42,6 +44,11 @@ MAX_CASE_SEQ = 10**CASE_SEQ_DIGITS - 1
 # Lets open_case validate its input before an ID is claimed.
 _PLACEHOLDER_ID = "0000-0000"
 _YAML_STRING = "tag:yaml.org,2002:str"
+# The choices YAML reads as booleans when they are not quoted.
+_QUOTED_CHOICES = {
+    "measure_expected_shortly": MeasureExpected,
+    "suspected_malicious": SuspectedMalicious,
+}
 _DESIGN_URL = (
     "https://github.com/samy-difallah/cra-clock/blob/main/docs/design.md"
 )
@@ -241,8 +248,12 @@ def _case_template(case: Case) -> str:
         if case.kind is Kind.INCIDENT
         else INCIDENT_ONLY_DETAILS
     )
+    choices = {
+        name: "  # " + ", ".join(f'"{choice}"' for choice in enum)
+        for name, enum in _QUOTED_CHOICES.items()
+    }
     details = "".join(
-        f'#   {name}: ""\n'
+        f'#   {name}: ""{choices.get(name, "")}\n'
         for name in Details.model_fields
         if name not in foreign
     )

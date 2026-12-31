@@ -68,6 +68,12 @@ def test_the_template_hints_the_details_of_its_kind_only(
     vulnerable = (vulnerability.path / CASE_FILE).read_text()
     intrusion = (incident.path / CASE_FILE).read_text()
     assert '#   update_details: ""' in vulnerable
+    assert (
+        '#   measure_expected_shortly: ""  # "yes", "no", "already_exists"\n'
+    ) in vulnerable
+    assert (
+        '#   suspected_malicious: ""  # "yes", "no", "unknown"\n'
+    ) in intrusion
     assert "initial_assessment" not in vulnerable
     assert '#   initial_assessment: ""' in intrusion
     assert "update_details" not in intrusion

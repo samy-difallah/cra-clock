@@ -114,6 +114,61 @@ def test_reports_are_filed_in_the_srp_order(
     _rejected(incident, _filed(report, now), now, message)
 
 
+@pytest.mark.parametrize(
+    ("event", "message"),
+    [
+        ({"type": "fix_available"}, "fix_available is already recorded"),
+        (_filed("early_warning", None), "early_warning is already filed"),
+        (_filed("notification", None), "notification is already filed"),
+    ],
+)
+def test_a_fix_or_a_filing_is_recorded_once(
+    vulnerability, now, event, message
+):
+    """A repeat is refused until the earlier event is retracted."""
+    for earlier in (
+        _filed("early_warning", now),
+        _filed("notification", now),
+        {"type": "fix_available", "at": now},
+    ):
+        record_event(vulnerability, earlier, now)
+    event = event | {"at": now}
+    _rejected(vulnerability, event, now, f"{message}, as event")
+    seq = next(
+        e.seq
+        for e in vulnerability.events
+        if e.type == event["type"]
+        and getattr(e, "report", None) == event.get("report")
+    )
+    record_event(
+        vulnerability, {"type": "retracted", "retracts": seq, "at": now}, now
+    )
+    assert record_event(vulnerability, event, now) in vulnerability.events
+
+
+def test_a_decision_may_change(incident, now):
+    """A second decision needs no retraction."""
+    decision = {"type": "decision", "rationale": "Triage.", "at": now}
+    record_event(incident, decision | {"reported": False}, now)
+    assert record_event(incident, decision | {"reported": True}, now).reported
+
+
+def test_a_timeline_that_repeats_a_fact_still_loads(vulnerability, now):
+    """Files written before 0.1.4 stay valid and can be repaired."""
+    fix = {"type": "fix_available", "at": now}
+    record_event(vulnerability, fix, now)
+    file = vulnerability.path / EVENTS_FILE
+    line = file.read_text().splitlines()[-1]
+    with file.open("a") as events:
+        events.write(line.replace('"seq":2', '"seq":3') + "\n")
+    folder = load_case(vulnerability.path)
+    repeat = folder.events[-1].seq
+    assert folder.events[repeat - 2].type == folder.events[-1].type
+    record_event(
+        folder, {"type": "retracted", "retracts": repeat, "at": now}, now
+    )
+
+
 def test_a_retracted_filing_does_not_count(incident, now):
     """After its early warning is retracted, the notification waits."""
     record_event(incident, _filed("early_warning", now), now)

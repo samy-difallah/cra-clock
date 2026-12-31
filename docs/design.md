@@ -71,7 +71,7 @@ Source: `type` (`scanner`, `advisory`, `researcher`, `manual`) and an optional f
 
 Manufacturer: `name` and `establishment`, the Article 14(7) inputs: `basis` (`main_establishment`, `authorised_representative`, `importer`, `distributor`, `most_users`) and `member_state`. See §6.
 
-Product: `name` (≤ 255), `version` (≤ 255, a version, build or range), and optional `additional_information` (≤ 255), `type` (`default`, `important`, `critical`), `class` (`I`, `II`; only when `type` is `important`), `category` (free text ≤ 255; the SRP offers a configured list that the glossary does not publish in full), `end_of_support` (bool), `components` (list of names, each ≤ 255).
+Product: `name` (≤ 255), `version` (≤ 255, a version, build or range), and optional `additional_information` (≤ 255; kept here, but the glossary describes it as extra details about the manufacturer, such as the group that owns it), `type` (`default`, `important`, `critical`), `class` (`I`, `II`; only when `type` is `important`), `category` (free text ≤ 255; the SRP offers a configured list that the glossary does not publish in full), `end_of_support` (bool), `components` (list of names, each ≤ 255).
 
 Details: one optional key per narrative field of the SRP field reference below, named in snake case after the SRP field (`general_information`, `user_measures`…).
 
@@ -115,7 +115,7 @@ Status document: `schema_version`, `generated_at` (the `now` used), `cra_clock_v
 
 ### SRP field reference
 
-Source: SRP glossary version 1.7 (27 November 2026), `SRP_GLOSSARY_VERSION = "1.7"`. EW: early warning; 72h: notification; FR: final report. R: required; O: optional; –: not part of that stage. "Copied" fields are carried over by the SRP from the previous stage.
+Source: SRP glossary version 1.8 (21 December 2026), `SRP_GLOSSARY_VERSION = "1.8"`. EW: early warning; 72h: notification; FR: final report. R: required; O: optional; –: not part of that stage. "Copied" fields are carried over by the SRP from the previous stage.
 
 Common fields:
 
@@ -161,7 +161,8 @@ Severe incident:
 
 | SRP | Field | Case path | Limit | EW | 72h | FR |
 |---|---|---|---|---|---|---|
-| i31 | Suspected of unlawful or malicious acts | `details.suspected_malicious` (`yes`, `no`, `unknown`) | 255 | R | copied | – |
+| i31 | Suspected of unlawful or malicious acts | `details.suspected_malicious` (`yes`, `no`, `unknown`) | | R | copied | – |
+| i31 | Description of the suspected acts | `details.suspected_malicious_description` | | R if `yes`, O if `unknown` | copied | – |
 | i32 | General information about the nature of the incident | `details.general_information` | 4000 | O | R | – |
 | i33 | Applied and ongoing mitigation measures | `details.mitigation_measures` | 4000 | O | O | R |
 | i34 | Severity of the incident | `details.severity` | 4000 | O | O | R |
@@ -173,6 +174,7 @@ Severe incident:
 
 Mapping rules:
 
+- The description of i31 follows its answer, as on the SRP form: required for `yes`, optional for `unknown`, hidden for `no`. A draft lists it only for `yes` and `unknown`, and a case that gives it with `no` is an error. The glossary gives it neither an ID nor a limit: it shares `i31`, so a draft can hold two fields with that ID, told apart by their `name`. **Provisional:** no limit is enforced; the single free-text field that i31 was before version 1.8 allowed 255 characters.
 - "R if available" (v27) is optional for `missing`; the final-report table shows it as a reminder when empty.
 - The glossary marks v22 "Optional (after completion of v17)" at the first two stages; cra-clock includes it whenever a `fix_available` event exists.
 - A field of a later stage that already has a value is included in the earlier draft only when the glossary marks it O for that stage.

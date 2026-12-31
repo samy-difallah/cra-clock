@@ -48,6 +48,7 @@ def build_draft(
         )
         for srp in SRP_FIELDS
         if srp.kind in (None, kind)
+        and srp.when(folder)
         and (requirement := srp.requirement(report)) is not None
     ]
     return ReportDraft(

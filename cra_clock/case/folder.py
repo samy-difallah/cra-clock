@@ -274,7 +274,8 @@ def _case_template(case: Case) -> str:
         "# product:\n"
         '#   name: ""\n'
         '#   version: ""\n'
-        '#   additional_information: ""\n'
+        '#   additional_information: ""  # on the manufacturer, not the'
+        " product\n"
         f"#   type: {ProductType.DEFAULT}  # {', '.join(ProductType)}\n"
         f"#   class: {ProductClass.CLASS_I}"
         f"  # {', '.join(ProductClass)}, important products only\n"

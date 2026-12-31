@@ -57,7 +57,7 @@ cra-clock draft 2026-0002 notification
 cra-clock draft 2026-0001 final-report --format json
 ```
 
-[![cra-clock draft on the notification of an incident: the two missing required fields first, then the field copied from the previous report and the optional ones, each with its number on the reporting platform](https://raw.githubusercontent.com/samy-difallah/cra-clock/main/docs/assets/terminal/draft.svg)](https://raw.githubusercontent.com/samy-difallah/cra-clock/main/docs/assets/terminal/draft.svg)
+[![cra-clock draft on the notification of an incident: the two missing required fields first, then the fields copied from the previous report and the optional ones, each with its number on the reporting platform](https://raw.githubusercontent.com/samy-difallah/cra-clock/main/docs/assets/terminal/draft.svg)](https://raw.githubusercontent.com/samy-difallah/cra-clock/main/docs/assets/terminal/draft.svg)
 
 Check every case against the data contract, each problem being shown with its file, line and field:
 
@@ -137,7 +137,7 @@ The library never reads the clock: a function that depends on the current time t
 
 ## Data contract
 
-JSON Schemas describe the case file (`case.yaml`), the event lines (`events.jsonl`), the report drafts and the status document: see [`schemas/`](https://github.com/samy-difallah/cra-clock/tree/main/schemas). Report fields follow version 1.7 of ENISA's Single Reporting Platform glossary.
+JSON Schemas describe the case file (`case.yaml`), the event lines (`events.jsonl`), the report drafts and the status document: see [`schemas/`](https://github.com/samy-difallah/cra-clock/tree/main/schemas). Report fields follow version 1.8 of ENISA's Single Reporting Platform glossary.
 
 ## Roadmap
 

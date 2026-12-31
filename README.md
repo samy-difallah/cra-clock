@@ -22,7 +22,7 @@ It runs offline: no command makes a network request.
 
 A case is a folder under `./cases` (change it with `--root DIR`, given before the command): `case.yaml`, written by people, describes the case; `events.jsonl`, written only by cra-clock and append-only, records what happened and when. Keep the folder in git.
 
-Open a case, then record what happens. `open` prints the case ID and writes a commented `case.yaml` to fill in by hand; `record` shows each event on one line, with its number, and `--at` defaults to now:
+Open a case, then record what happens. `open` names the case with `--title`, prints its ID and writes a commented `case.yaml` to fill in by hand; `record` shows each event on one line, with its number, and `--at` defaults to now. `record … filed` notes a report that you filed yourself on the reporting platform: cra-clock files nothing. `record … fix-available`, for vulnerability cases only, notes a fix or mitigation and starts the 14 days of the final report:
 
 ```sh
 cra-clock open --kind vulnerability --title "Remote code execution in the update service" \
@@ -77,6 +77,7 @@ cra-clock csirt --member-state GR --format json
 The `status` and `draft` images show the three example cases of [`docs/examples/`](https://github.com/samy-difallah/cra-clock/tree/main/docs/examples) as of 1 December 2026, 09:00 UTC. Try them from a clone of the repository with `cra-clock --root docs/examples status`: run today, their unfiled deadlines show as overdue.
 
 - **Times**: RFC 3339 with an offset or `Z`; a time without one is an error, never assumed to be UTC. The current time is rounded up to a whole second; the times you give are kept as given.
+- **Renaming or moving cases**: change a case's title in `case.yaml`; its ID, which is also its folder name, stays the same. To keep cases somewhere else, move the whole root folder and give its new location with `--root DIR`. Do not move a single case out: its ID could be given again to a new case.
 - **Filling in a case**: edit `case.yaml` by hand and run `draft` again until no required field is missing. Its table groups the fields by what the platform requires, missing ones first, and keeps the empty optional ones so that you see what else can be given. Put the answers `"yes"` and `"no"` and versions such as `"1.0"` in quotes: YAML reads them as something else than text without them.
 - **Filing order**: reports are recorded in the order the reporting platform takes them: early warning, notification, final report.
 - **Validation**: `validate` lists every case, valid or not, with its problems under it; the closing summary goes to stderr.

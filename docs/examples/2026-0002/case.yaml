@@ -25,6 +25,8 @@ product:
   version: 7.3.0 to 7.3.4
 details:
   suspected_malicious: 'yes'
+  suspected_malicious_description: >-
+    The attackers left a ransom note on the build servers.
   measures_taken: The build servers are offline; releases are paused.
   # Required by the notification, not known yet:
   # general_information: ""

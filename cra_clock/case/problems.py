@@ -79,8 +79,8 @@ def field_path(data: object, error: ErrorDetails) -> FieldPath:
 
 def validation_errors(
     error: ValidationError, data: object
-) -> list[tuple[FieldPath, str]]:
-    """List the field path and message of each error, without noise.
+) -> list[tuple[FieldPath, str, str]]:
+    """List the field path, message and type of each error, without noise.
 
     ``none_required`` errors are dropped: ``null`` and empty values are
     removed before validation, so the ``None`` branch of an optional
@@ -91,13 +91,14 @@ def validation_errors(
         data: The validated input.
 
     Returns:
-        The distinct ``(path, message)`` pairs, in Pydantic's order.
+        The distinct ``(path, message, type)`` triples, in Pydantic's
+        order.
     """
-    found: dict[tuple[FieldPath, str], None] = {}
+    found: dict[tuple[FieldPath, str, str], None] = {}
     for detail in error.errors():
         if detail["type"] != "none_required":
             message = detail["msg"].removeprefix("Value error, ")
-            found[field_path(data, detail), message] = None
+            found[field_path(data, detail), message, detail["type"]] = None
     return list(found)
 
 

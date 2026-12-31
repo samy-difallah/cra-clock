@@ -68,6 +68,12 @@ def test_the_template_hints_the_details_of_its_kind_only(
     vulnerable = (vulnerability.path / CASE_FILE).read_text()
     intrusion = (incident.path / CASE_FILE).read_text()
     assert '#   update_details: ""' in vulnerable
+    assert (
+        '#   measure_expected_shortly: ""  # "yes", "no", "already_exists"\n'
+    ) in vulnerable
+    assert (
+        '#   suspected_malicious: ""  # "yes", "no", "unknown"\n'
+    ) in intrusion
     assert "initial_assessment" not in vulnerable
     assert '#   initial_assessment: ""' in intrusion
     assert "update_details" not in intrusion
@@ -198,6 +204,63 @@ def test_a_broken_case_file_is_reported(vulnerability, text, problem):
         and message.startswith(problem[2])
         for name, line, field, message in _problems(error)
     )
+
+
+MEASURE = "Input should be 'yes', 'no' or 'already_exists'"
+
+
+@pytest.mark.parametrize(
+    ("text", "field", "message"),
+    [
+        (
+            "details: {measure_expected_shortly: no}",
+            "details.measure_expected_shortly",
+            f'{MEASURE}; write "no", with the quotes',
+        ),
+        (
+            "details: {measure_expected_shortly: Yes}",
+            "details.measure_expected_shortly",
+            f'{MEASURE}; write "yes", with the quotes',
+        ),
+        (
+            "details: {measure_expected_shortly: true}",
+            "details.measure_expected_shortly",
+            MEASURE,
+        ),
+        (
+            "details: {measure_expected_shortly: 'No'}",
+            "details.measure_expected_shortly",
+            MEASURE,
+        ),
+        (
+            "product: {name: p, version: 1.0}",
+            "product.version",
+            'Input should be a valid string; write "1.0", with the quotes',
+        ),
+        (
+            "summary: [no]",
+            "summary",
+            "Input should be a valid string",
+        ),
+        (
+            "product: {name: p, version: v, end_of_support: 'no'}",
+            "product.end_of_support",
+            "Input should be a valid boolean;"
+            " write true or false, without quotes",
+        ),
+    ],
+)
+def test_a_quoting_mistake_says_what_to_write(
+    vulnerability, text, field, message
+):
+    """YAML turns an unquoted no or 1.0 into something else than text."""
+    file = vulnerability.path / CASE_FILE
+    given = file.read_text()
+    file.write_text(f"{given}{text}\n")
+    with pytest.raises(CaseError) as error:
+        load_case(vulnerability.path)
+    line = len(given.splitlines()) + 1
+    assert _problems(error) == [("case.yaml", line, field, message)]
 
 
 def test_a_case_file_that_is_not_utf8_is_reported(vulnerability):

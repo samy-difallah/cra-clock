@@ -42,7 +42,7 @@ Report                     State           local +01:00       or filed
 
 NOTIFICATION_DRAFT = """\
 2026-0002  Notification draft
-incident · SRP glossary 1.7 · 2 required fields missing
+incident · SRP glossary 1.8 · 2 required fields missing
 SRP    Field                                Value
 ────────────────────────────────────────────────────────────────────────────────
        Missing
@@ -53,6 +53,8 @@ i39    Initial assessment                   missing
        Copied from the previous report
 i31    Suspected of unlawful or malicious   Yes
        acts
+i31    Description of the suspected acts    The attackers left a ransom note on
+                                            the build servers.
 
        Optional
 15     Considered sensitivity of            —

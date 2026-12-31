@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from cra_clock.models import Case, Kind, ProductClass
 
-# Limits as SRP glossary 1.7 states them, written out rather than taken
+# Limits as SRP glossary 1.8 states them, written out rather than taken
 # from the constants so that a wrong constant fails here.
 DETAIL_LIMITS = [
     ("vulnerability", "user_action", 4000),
@@ -229,6 +229,7 @@ def test_vulnerabilities_are_rejected_on_incidents(case_data):
     ("field", "value"),
     [
         ("suspected_malicious", "unknown"),
+        ("suspected_malicious_description", "x"),
         ("mitigation_measures", "x"),
         ("root_cause", "x"),
         ("initial_assessment", "x"),
@@ -261,4 +262,28 @@ def test_suspected_malicious_answers(case_data, answer):
     Case.model_validate(case_data)
     case_data["details"] = {"suspected_malicious": "maybe"}
     with pytest.raises(ValidationError, match="suspected_malicious"):
+        Case.model_validate(case_data)
+
+
+@pytest.mark.parametrize("answer", ["yes", "unknown"])
+def test_the_i31_description_has_no_limit(case_data, answer):
+    """Glossary 1.8 states no limit for it, so none is enforced."""
+    case_data["kind"] = "incident"
+    text = "x" * 4001
+    details = {
+        "suspected_malicious": answer,
+        "suspected_malicious_description": text,
+    }
+    case = Case.model_validate(case_data | {"details": details})
+    assert case.details.suspected_malicious_description == text
+
+
+def test_the_i31_description_is_rejected_when_the_answer_is_no(case_data):
+    """The form hides it for ``no``; an empty one is only absent."""
+    case_data["kind"] = "incident"
+    details = {"suspected_malicious": "no"}
+    case_data["details"] = details | {"suspected_malicious_description": ""}
+    Case.model_validate(case_data)
+    case_data["details"] = details | {"suspected_malicious_description": "x"}
+    with pytest.raises(ValidationError, match="not allowed when"):
         Case.model_validate(case_data)

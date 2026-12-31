@@ -18,7 +18,7 @@ LOCATION_MIN_WIDTH = 17
 
 
 def validate_command(ctx: typer.Context, case: AnyCase = None) -> None:
-    """Check case files and timelines; print each problem found.
+    """Check case.yaml and events.jsonl, and show each problem found.
 
     Args:
         ctx: The context, holding ``--root``.

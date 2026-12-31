@@ -198,6 +198,27 @@ def test_the_latest_unretracted_facts_win(make_folder):
     assert Flag.DECISION_MISSING not in status.flags
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    ("kind", "before", "event"),
+    [
+        ("vulnerability", (), FIX),
+        ("incident", (EARLY_WARNING,), NOTIFICATION),
+    ],
+)
+def test_a_repeated_trigger_never_moves_a_deadline_later(
+    make_folder, kind, before, event, reverse
+):
+    """The earliest time counts, in whichever order they were recorded."""
+    first = datetime.fromisoformat(event["at"])
+    later = {**event, "at": (first + SECOND).isoformat()}
+    repeats = [later, event] if reverse else [event, later]
+    once = compute_status(make_folder(kind, *before, event), NOW)
+    twice = compute_status(make_folder(kind, *before, *repeats), NOW)
+    assert twice.deadlines == once.deadlines
+    assert twice.deadlines[2].trigger_at == first
+
+
 def test_fields_missing_follows_the_next_report_to_file(make_folder):
     """Even a waiting final report raises it; a complete one does not."""
     early = _filed("early_warning", datetime(2026, 11, 24, tzinfo=UTC))

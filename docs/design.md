@@ -56,7 +56,7 @@ Case ID: `<year>-<seq>`, where `year` is the UTC year of `aware_at` and `seq` th
 | `kind` | `vulnerability` \| `incident` | 1 | |
 | `title` | str ≤ 255 | 2 | |
 | `summary` | str ≤ 4000 | 3 | |
-| `aware_at` | datetime | v26 / i37 | required; starts the 24- and 72-hour clocks |
+| `aware_at` | datetime | v26 / i37 | required; starts the 24- and 72-hour clocks; `open` refuses a time in the future, which would delay them |
 | `occurred_at` | datetime | v26a / i38 | optional |
 | `source` | Source | | how the case came in |
 | `manufacturer` | Manufacturer | 4 | |
@@ -97,9 +97,11 @@ Rules:
 - A wrong event is never edited: a `retracted` event cancels it, and the correct one is appended. Retracted events stay in the file and in exports.
 - The first line is the case's only `opened` event, written by `open`; `seq` is the line number.
 - A `retracted` event cancels one earlier event that is neither `opened` nor `retracted` and is not already retracted. A retraction is final: to undo it, append the correct event again.
-- For each fact (`decision`, `fix_available`, `filed` per report), the latest event that is not retracted wins.
+- The latest `decision` that is not retracted wins: a decision may change.
+- `fix_available`, and `filed` for each report, are recorded once: a repeated one is rejected until the earlier one is retracted. This is checked when the event is appended, not on load, so a file written before 0.1.4 that repeats such a fact stays valid; the event with the earliest `at` that is not retracted then wins, so a repeat never extends a deadline (§4).
 - `fix_available` is accepted only on `vulnerability` cases.
 - Filing follows the SRP's order: `filed` for the notification requires a filed early warning, and for the final report a filed notification. A `filed` event out of order is rejected; the order is checked when the `filed` event is appended, not again after a later retraction.
+- A `filed` event dated before `aware_at`, or before the filing of the report it follows, is rejected. This is checked when the event is appended, not on load, so a file written before 0.1.4 stays valid. A `fix_available` event may be dated before `aware_at`: exploitation is sometimes found after the fix.
 - `at` may be earlier than `recorded_at` (facts recorded after the fact), never later than `recorded_at`.
 - v0.2 adds `prev_sha256` to every line (§7); v0.1 files stay valid, as the hash chain starts at the first hashed line.
 
@@ -279,6 +281,8 @@ Short term (committed):
 
 - **v0.1** Case core: case folders and events, deadline rules and status, report drafts with validation, CSIRT lookup. See §3–§6 and §9.
 - **v0.2** Evidence: hashed events, exploitation check (CISA KEV, EUVD), audit export. See §7–§8.
+  - `open --id NAME`: an optional case ID chosen by the user, of lowercase letters, digits and hyphens only, so that it is never a path. Without it, cases keep the `<year>-<seq>` numbering. The ID stays the folder name and does not change after `open`; the title still can. **Provisional**, detailed when v0.2 is planned.
+  - `--root` is renamed `--cases-dir`, which says what the folder holds. No alias is kept: `--root` becomes a usage error, a breaking change called out in the changelog.
 
 Medium term (planned, adjustable):
 

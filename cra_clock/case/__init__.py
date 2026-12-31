@@ -1,6 +1,12 @@
 """Case folders: the case file, the timeline and their rules."""
 
-from cra_clock.case.events import FILING_ORDER, latest, retracted_seqs
+from cra_clock.case.events import (
+    FILING_ORDER,
+    earliest,
+    latest,
+    repeated_fact,
+    retracted_seqs,
+)
 from cra_clock.case.files import append_line, write_atomic
 from cra_clock.case.folder import (
     CASE_FILE,
@@ -10,7 +16,7 @@ from cra_clock.case.folder import (
     open_case,
     record_event,
 )
-from cra_clock.case.problems import CaseError, Problem
+from cra_clock.case.problems import CaseError, Problem, rfc3339
 
 __all__ = [
     "CASE_FILE",
@@ -20,10 +26,13 @@ __all__ = [
     "CaseFolder",
     "Problem",
     "append_line",
+    "earliest",
     "latest",
     "load_case",
     "open_case",
     "record_event",
+    "repeated_fact",
     "retracted_seqs",
+    "rfc3339",
     "write_atomic",
 ]

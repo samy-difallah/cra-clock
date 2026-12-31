@@ -88,6 +88,18 @@ def test_a_time_without_offset_is_a_usage_error(invoke, aware_at, reason):
     assert not invoke.root.exists()
 
 
+def test_a_future_awareness_is_refused(invoke):
+    """It would delay every deadline; no case folder is created."""
+    args = ("--kind", "incident", "--title", "T")
+    result = invoke("open", *args, "--aware-at", "2999-01-01T01:00:00+01:00")
+    assert result.exit_code == EXIT_PROBLEMS
+    assert result.stdout == ""
+    assert result.stderr == (
+        "Error: --aware-at 2999-01-01T00:00:00Z is in the future\n"
+    )
+    assert not invoke.root.exists()
+
+
 def test_values_over_the_srp_limits_are_rejected(invoke):
     """A title over 255 characters fails with its field, exit code 1."""
     result = invoke(

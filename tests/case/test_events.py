@@ -114,6 +114,122 @@ def test_reports_are_filed_in_the_srp_order(
     _rejected(incident, _filed(report, now), now, message)
 
 
+@pytest.mark.parametrize(
+    ("event", "message"),
+    [
+        ({"type": "fix_available"}, "fix_available is already recorded"),
+        (_filed("early_warning", None), "early_warning is already filed"),
+        (_filed("notification", None), "notification is already filed"),
+    ],
+)
+def test_a_fix_or_a_filing_is_recorded_once(
+    vulnerability, now, event, message
+):
+    """A repeat is refused until the earlier event is retracted."""
+    for earlier in (
+        _filed("early_warning", now),
+        _filed("notification", now),
+        {"type": "fix_available", "at": now},
+    ):
+        record_event(vulnerability, earlier, now)
+    event = event | {"at": now}
+    _rejected(vulnerability, event, now, f"{message}, as event")
+    seq = next(
+        e.seq
+        for e in vulnerability.events
+        if e.type == event["type"]
+        and getattr(e, "report", None) == event.get("report")
+    )
+    record_event(
+        vulnerability, {"type": "retracted", "retracts": seq, "at": now}, now
+    )
+    assert record_event(vulnerability, event, now) in vulnerability.events
+
+
+SECOND = timedelta(seconds=1)
+
+
+@pytest.mark.parametrize("offset", [timedelta(0), SECOND])
+def test_a_report_may_be_filed_from_awareness_on(incident, now, offset):
+    """At ``aware_at`` or a second after; the next one at the same time."""
+    at = incident.case.aware_at + offset
+    for report in Report:
+        record_event(incident, _filed(report, at), now)
+    assert load_case(incident.path) == incident
+
+
+def test_a_filing_before_awareness_is_refused(incident, now):
+    """A second before ``aware_at``, there was nothing to report."""
+    _rejected(
+        incident,
+        _filed("early_warning", incident.case.aware_at - SECOND),
+        now,
+        "early_warning cannot be filed before aware_at, 2026-11-23T10:00:00Z",
+    )
+
+
+def test_a_filing_before_the_report_it_follows_is_refused(incident, now):
+    """The SRP's order holds for the dates too, at each step."""
+    record_event(incident, _filed("early_warning", now - SECOND), now)
+    _rejected(
+        incident,
+        _filed("notification", now - 2 * SECOND),
+        now,
+        "before early_warning, filed 2026-11-23T13:59:59Z as event 2",
+    )
+    record_event(incident, _filed("notification", now), now)
+    _rejected(
+        incident,
+        _filed("final_report", now - SECOND),
+        now,
+        "before notification, filed 2026-11-23T14:00:00Z as event 3",
+    )
+
+
+def test_a_fix_may_be_older_than_awareness(vulnerability, now):
+    """Exploitation is sometimes found after the fix was released."""
+    at = vulnerability.case.aware_at - timedelta(days=30)
+    fix = {"type": "fix_available", "at": at}
+    assert record_event(vulnerability, fix, now).at == at
+
+
+def test_a_timeline_with_a_filing_before_awareness_still_loads(incident, now):
+    """Files written before 0.1.4 stay valid and can be repaired."""
+    record_event(incident, _filed("early_warning", now), now)
+    file = incident.path / EVENTS_FILE
+    file.write_text(
+        file.read_text().replace(
+            '"filed","at":"2026-11-23', '"filed","at":"2026-11-22'
+        )
+    )
+    folder = load_case(incident.path)
+    assert folder.events[1].at < folder.case.aware_at
+    record_event(folder, {"type": "retracted", "retracts": 2, "at": now}, now)
+
+
+def test_a_decision_may_change(incident, now):
+    """A second decision needs no retraction."""
+    decision = {"type": "decision", "rationale": "Triage.", "at": now}
+    record_event(incident, decision | {"reported": False}, now)
+    assert record_event(incident, decision | {"reported": True}, now).reported
+
+
+def test_a_timeline_that_repeats_a_fact_still_loads(vulnerability, now):
+    """Files written before 0.1.4 stay valid and can be repaired."""
+    fix = {"type": "fix_available", "at": now}
+    record_event(vulnerability, fix, now)
+    file = vulnerability.path / EVENTS_FILE
+    line = file.read_text().splitlines()[-1]
+    with file.open("a") as events:
+        events.write(line.replace('"seq":2', '"seq":3') + "\n")
+    folder = load_case(vulnerability.path)
+    repeat = folder.events[-1].seq
+    assert folder.events[repeat - 2].type == folder.events[-1].type
+    record_event(
+        folder, {"type": "retracted", "retracts": repeat, "at": now}, now
+    )
+
+
 def test_a_retracted_filing_does_not_count(incident, now):
     """After its early warning is retracted, the notification waits."""
     record_event(incident, _filed("early_warning", now), now)

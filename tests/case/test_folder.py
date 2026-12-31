@@ -1,7 +1,7 @@
 """Tests of opening and loading case folders."""
 
 import shutil
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -113,7 +113,25 @@ def test_case_ids_follow_on_within_their_year(root, now):
 )
 def test_the_case_id_takes_the_utc_year(root, now, aware_at, case_id):
     """Around New Year, the year is the one of ``aware_at`` in UTC."""
-    assert _open(root, now, aware_at).path.name == case_id
+    later = now + timedelta(days=60)
+    assert _open(root, later, aware_at).path.name == case_id
+
+
+@pytest.mark.parametrize("aware_at", ["13:59:59", "14:00:00"])
+def test_a_case_may_open_as_soon_as_you_are_aware(root, now, aware_at):
+    """Awareness a second before the opening, or at the same time."""
+    folder = _open(root, now, f"2026-11-23T{aware_at}Z")
+    assert load_case(folder.path) == folder
+
+
+def test_a_future_awareness_is_refused(root, now):
+    """A second too late already delays the deadlines; nothing is written."""
+    with pytest.raises(CaseError) as error:
+        _open(root, now, "2026-11-23T15:00:01+01:00")
+    assert _problems(error) == [
+        (None, None, "aware_at", "2026-11-23T14:00:01Z is in the future")
+    ]
+    assert not root.exists()
 
 
 def test_a_year_without_free_ids_is_an_error(root, now):

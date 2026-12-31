@@ -1,7 +1,9 @@
 """The rules of the case timeline, checked on every line appended."""
 
 from collections.abc import Callable
+from datetime import datetime
 
+from cra_clock.case.problems import rfc3339
 from cra_clock.models import (
     Event,
     EventType,
@@ -19,6 +21,7 @@ FILING_ORDER = {
     Report.FINAL_REPORT: Report.NOTIFICATION,
 }
 NOT_RETRACTABLE = (EventType.OPENED, EventType.RETRACTED)
+RECORDED_ONCE = (EventType.FIX_AVAILABLE, EventType.FILED)
 
 
 def retracted_seqs(events: list[Event]) -> set[int]:
@@ -33,10 +36,26 @@ def retracted_seqs(events: list[Event]) -> set[int]:
     return {e.retracts for e in events if isinstance(e, RetractedEvent)}
 
 
+def _not_retracted(
+    events: list[Event], match: Callable[[Event], bool]
+) -> list[Event]:
+    """List the matching events that still count, in file order.
+
+    Args:
+        events: The timeline.
+        match: Whether an event records the fact looked for.
+
+    Returns:
+        The matching events not retracted.
+    """
+    retracted = retracted_seqs(events)
+    return [e for e in events if match(e) and e.seq not in retracted]
+
+
 def latest(
     events: list[Event], match: Callable[[Event], bool]
 ) -> Event | None:
-    """Find the fact that wins: the latest matching event not retracted.
+    """Find the decision that wins: the latest one not retracted.
 
     Args:
         events: The timeline.
@@ -45,9 +64,84 @@ def latest(
     Returns:
         That event, or ``None`` when the fact is not recorded.
     """
-    retracted = retracted_seqs(events)
-    found = [e for e in events if match(e) and e.seq not in retracted]
+    found = _not_retracted(events, match)
     return found[-1] if found else None
+
+
+def earliest(
+    events: list[Event], match: Callable[[Event], bool]
+) -> Event | None:
+    """Find the fix or filing that wins: the earliest not retracted.
+
+    Timelines written before 0.1.4 may repeat such a fact; a later one
+    must never extend a deadline (§3 of the design).
+
+    Args:
+        events: The timeline.
+        match: Whether an event records the fact looked for.
+
+    Returns:
+        The event with the earliest ``at``, or ``None`` when the fact is
+        not recorded.
+    """
+    return min(_not_retracted(events, match), key=lambda e: e.at, default=None)
+
+
+def repeated_fact(
+    events: list[Event], event_type: EventType, report: Report | None
+) -> Event | None:
+    """Find the event that already records a fix or a filing.
+
+    Checked when an event is recorded, never on load: a timeline that
+    already repeats a fact must stay readable, to be retracted.
+
+    Args:
+        events: The timeline.
+        event_type: The type of the event to record.
+        report: Its report, for a ``filed`` event.
+
+    Returns:
+        The event to retract first, or ``None`` when there is none; a
+        decision may always be taken again.
+    """
+    if event_type not in RECORDED_ONCE:
+        return None
+    return earliest(
+        events,
+        lambda e: (
+            e.type == event_type and getattr(e, "report", None) == report
+        ),
+    )
+
+
+def check_filing_date(
+    aware_at: datetime, previous: list[Event], event: Event
+) -> str | None:
+    """Check that a report is not dated before what it must follow.
+
+    Checked when an event is recorded, never on load, as
+    ``repeated_fact``. A fix may be older than ``aware_at``: exploitation
+    is sometimes found after the fix.
+
+    Args:
+        aware_at: When the manufacturer became aware.
+        previous: The events before it, in order.
+        event: The event to record.
+
+    Returns:
+        Why the event is rejected, or ``None`` when it is accepted.
+    """
+    if not isinstance(event, FiledEvent):
+        return None
+    refused = f"{event.report} cannot be filed before"
+    if event.at < aware_at:
+        return f"{refused} aware_at, {rfc3339(aware_at)}"
+    needed = FILING_ORDER.get(event.report)
+    earlier = needed and repeated_fact(previous, EventType.FILED, needed)
+    if earlier and event.at < earlier.at:
+        when = f"filed {rfc3339(earlier.at)} as event {earlier.seq}"
+        return f"{refused} {needed}, {when}"
+    return None
 
 
 def check_event(

@@ -21,14 +21,16 @@ def csirt_command(
         str | None,
         typer.Argument(
             metavar="CASE",
-            help="The case ID, to use its manufacturer.establishment.",
+            help="The case ID, such as 2026-0001; its Member State is read"
+            " from manufacturer.establishment in case.yaml.",
         ),
     ] = None,
     member_state: Annotated[
         str | None,
         typer.Option(
             metavar="CODE",
-            help="An ISO 3166-1 alpha-2 code, such as GR; instead of CASE.",
+            help="The two-letter code of a Member State, to give instead of"
+            " CASE; Greece is GR, not EL.",
         ),
     ] = None,
     output_format: Annotated[

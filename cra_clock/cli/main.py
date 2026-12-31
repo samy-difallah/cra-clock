@@ -120,7 +120,9 @@ def main(
     root: Annotated[
         Path,
         typer.Option(
-            metavar="DIR", help="The folder holding every case folder."
+            metavar="DIR",
+            help="The folder where your cases are created and read; goes"
+            " before the command.",
         ),
     ] = DEFAULT_ROOT,
     _version: Annotated[
@@ -143,12 +145,15 @@ def main(
     ctx.obj = root
 
 
-app.command("open", help="Open a case: write its case.yaml and print its ID.")(
-    open_command
-)
+app.command(
+    "open",
+    help="Create a case folder with a case.yaml to fill in, and print the"
+    " case ID.",
+)(open_command)
 app.add_typer(record_app, name="record")
 app.command(
-    "status", help="Show every deadline, its state and the case flags."
+    "status",
+    help="Show each case's deadlines, their states and what is still missing.",
 )(status_command)
 app.command(
     "draft",
@@ -156,7 +161,7 @@ app.command(
 )(draft_command)
 app.command(
     "validate",
-    help="Check case files and timelines; print each problem found.",
+    help="Check case.yaml and events.jsonl, and show each problem found.",
 )(validate_command)
 app.command(
     "csirt", help="Show the coordinating CSIRT of a case or a Member State."

@@ -12,7 +12,7 @@ from typing import Annotated, NoReturn
 import typer
 from pydantic import TypeAdapter, ValidationError
 
-from cra_clock.case import CaseError, Problem
+from cra_clock.case import CaseError, Problem, rfc3339
 from cra_clock.models import CASE_ID_PATTERN, Timestamp
 
 # Exit codes of §9 of the design; 2 is also Click's for usage errors.
@@ -100,6 +100,22 @@ def _only_lacks_offset(value: str) -> bool:
     except ValidationError:
         return False
     return True
+
+
+def refuse_future(option: str, at: datetime, now: datetime) -> None:
+    """Exit when a time given on the command line is still to come.
+
+    Args:
+        option: The option that gave it.
+        at: The time given.
+        now: The current time.
+
+    Raises:
+        typer.Exit: With ``EXIT_PROBLEMS`` when ``at`` is after ``now``.
+    """
+    if at > now:
+        msg = f"{option} {rfc3339(at)} is in the future"
+        fail(CaseError([Problem(None, msg)]))
 
 
 At = Annotated[

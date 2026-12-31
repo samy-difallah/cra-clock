@@ -1,7 +1,9 @@
 """The rules of the case timeline, checked on every line appended."""
 
 from collections.abc import Callable
+from datetime import datetime
 
+from cra_clock.case.problems import rfc3339
 from cra_clock.models import (
     Event,
     EventType,
@@ -110,6 +112,36 @@ def repeated_fact(
             e.type == event_type and getattr(e, "report", None) == report
         ),
     )
+
+
+def check_filing_date(
+    aware_at: datetime, previous: list[Event], event: Event
+) -> str | None:
+    """Check that a report is not dated before what it must follow.
+
+    Checked when an event is recorded, never on load, as
+    ``repeated_fact``. A fix may be older than ``aware_at``: exploitation
+    is sometimes found after the fix.
+
+    Args:
+        aware_at: When the manufacturer became aware.
+        previous: The events before it, in order.
+        event: The event to record.
+
+    Returns:
+        Why the event is rejected, or ``None`` when it is accepted.
+    """
+    if not isinstance(event, FiledEvent):
+        return None
+    refused = f"{event.report} cannot be filed before"
+    if event.at < aware_at:
+        return f"{refused} aware_at, {rfc3339(aware_at)}"
+    needed = FILING_ORDER.get(event.report)
+    earlier = needed and repeated_fact(previous, EventType.FILED, needed)
+    if earlier and event.at < earlier.at:
+        when = f"filed {rfc3339(earlier.at)} as event {earlier.seq}"
+        return f"{refused} {needed}, {when}"
+    return None
 
 
 def check_event(

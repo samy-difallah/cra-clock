@@ -1,6 +1,7 @@
 """Problems found in a case folder, with their file, line and field."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -100,6 +101,18 @@ def validation_errors(
             message = detail["msg"].removeprefix("Value error, ")
             found[field_path(data, detail), message, detail["type"]] = None
     return list(found)
+
+
+def rfc3339(at: datetime) -> str:
+    """Write a time in a message as the contract stores it.
+
+    Args:
+        at: The time, in UTC.
+
+    Returns:
+        ``2026-11-23T13:05:00Z``.
+    """
+    return at.isoformat().replace("+00:00", "Z")
 
 
 def dotted(path: FieldPath) -> str | None:

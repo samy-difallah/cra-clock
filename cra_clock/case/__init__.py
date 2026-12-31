@@ -16,7 +16,7 @@ from cra_clock.case.folder import (
     open_case,
     record_event,
 )
-from cra_clock.case.problems import CaseError, Problem
+from cra_clock.case.problems import CaseError, Problem, rfc3339
 
 __all__ = [
     "CASE_FILE",
@@ -33,5 +33,6 @@ __all__ = [
     "record_event",
     "repeated_fact",
     "retracted_seqs",
+    "rfc3339",
     "write_atomic",
 ]

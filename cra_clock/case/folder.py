@@ -10,13 +10,18 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from cra_clock.case.events import check_event, repeated_fact
+from cra_clock.case.events import (
+    check_event,
+    check_filing_date,
+    repeated_fact,
+)
 from cra_clock.case.files import append_line, write_atomic
 from cra_clock.case.problems import (
     CaseError,
     FieldPath,
     Problem,
     dotted,
+    rfc3339,
     validation_errors,
 )
 from cra_clock.models import (
@@ -114,8 +119,9 @@ def open_case(
         The new case and its ``opened`` event.
 
     Raises:
-        CaseError: When the values break the contract (nothing is then
-            written) or when the year has no free case ID left.
+        CaseError: When the values break the contract or ``aware_at`` is
+            after ``now`` (nothing is then written), or when the year has
+            no free case ID left.
         OSError: When the folder or a file cannot be written.
     """
     data: dict[str, object] = {
@@ -131,7 +137,7 @@ def open_case(
         {"seq": 1, "type": EventType.OPENED, "at": now, "recorded_at": now}
     )
     try:
-        year = Case.model_validate(data).aware_at.year
+        aware = Case.model_validate(data).aware_at
     except ValidationError as error:
         raise CaseError(
             [
@@ -139,7 +145,11 @@ def open_case(
                 for location, message, _ in validation_errors(error, data)
             ]
         ) from error
-    path = _claim_case_folder(root, year)
+    if aware > opened.at:
+        # A later start would delay every deadline that depends on it.
+        msg = f"{rfc3339(aware)} is in the future"
+        raise CaseError([Problem(None, msg, field="aware_at")])
+    path = _claim_case_folder(root, aware.year)
     case = Case.model_validate(data | {"id": path.name})
     write_atomic(path / CASE_FILE, _case_template(case))
     append_line(path / EVENTS_FILE, EVENT_ADAPTER.dump_json(opened).decode())
@@ -192,7 +202,9 @@ def record_event(
             else f"{new.type} is already recorded"
         )
         raise CaseError([Problem(None, f"{fact}, as event {repeated.seq}")])
-    if message := check_event(folder.case.kind, folder.events, new):
+    if message := check_event(
+        folder.case.kind, folder.events, new
+    ) or check_filing_date(folder.case.aware_at, folder.events, new):
         raise CaseError([Problem(None, message)])
     append_line(
         folder.path / EVENTS_FILE, EVENT_ADAPTER.dump_json(new).decode()

@@ -56,7 +56,7 @@ Case ID: `<year>-<seq>`, where `year` is the UTC year of `aware_at` and `seq` th
 | `kind` | `vulnerability` \| `incident` | 1 | |
 | `title` | str ≤ 255 | 2 | |
 | `summary` | str ≤ 4000 | 3 | |
-| `aware_at` | datetime | v26 / i37 | required; starts the 24- and 72-hour clocks |
+| `aware_at` | datetime | v26 / i37 | required; starts the 24- and 72-hour clocks; `open` refuses a time in the future, which would delay them |
 | `occurred_at` | datetime | v26a / i38 | optional |
 | `source` | Source | | how the case came in |
 | `manufacturer` | Manufacturer | 4 | |

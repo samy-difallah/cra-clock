@@ -15,6 +15,7 @@ from cra_clock.cli.options import (
     fail_root,
     in_options,
     parse_time,
+    refuse_future,
     root_of,
 )
 from cra_clock.models import Kind
@@ -56,13 +57,15 @@ def open_command(
         aware_at: When the manufacturer became aware.
         vulnerability: CVE and EUVD IDs.
     """
+    now = current_time()
+    refuse_future("--aware-at", aware_at, now)
     try:
         folder = open_case(
             root_of(ctx),
             kind,
             title,
             aware_at,
-            current_time(),
+            now,
             vulnerability or (),
         )
     except CaseError as error:

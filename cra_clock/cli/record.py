@@ -33,6 +33,7 @@ from cra_clock.cli.options import (
     fail,
     fail_file,
     in_options,
+    refuse_future,
 )
 from cra_clock.models import (
     DecisionEvent,
@@ -77,9 +78,8 @@ def _record(
     """
     path = case_path(ctx, ctx.obj)
     now = current_time()
-    if at is not None and at > now:
-        given = at.isoformat().replace("+00:00", "Z")
-        fail(CaseError([Problem(None, f"--at {given} is in the future")]))
+    if at is not None:
+        refuse_future("--at", at, now)
     try:
         folder = load_case(path)
     except CaseError as error:

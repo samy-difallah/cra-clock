@@ -10,7 +10,7 @@ v28 to v30 (Particularly Exceptional Circumstances, filed on the SRP).
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from cra_clock.case import CaseFolder, latest
+from cra_clock.case import CaseFolder, earliest
 from cra_clock.models import (
     FixAvailableEvent,
     Kind,
@@ -114,7 +114,7 @@ def _vulnerability_ids(prefix: str) -> Getter:
 
 
 def _fix_available(folder: CaseFolder) -> object:
-    """Read when the fix became available: the latest unretracted event.
+    """Read when the fix became available: the earliest unretracted event.
 
     Args:
         folder: The case.
@@ -122,7 +122,7 @@ def _fix_available(folder: CaseFolder) -> object:
     Returns:
         The ``at`` of that event, ``None`` when none is recorded.
     """
-    fix = latest(folder.events, lambda e: isinstance(e, FixAvailableEvent))
+    fix = earliest(folder.events, lambda e: isinstance(e, FixAvailableEvent))
     return None if fix is None else fix.at
 
 

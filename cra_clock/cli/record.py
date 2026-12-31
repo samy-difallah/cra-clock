@@ -10,9 +10,11 @@ from rich.text import Text
 from cra_clock.case import (
     FILING_ORDER,
     CaseError,
+    CaseFolder,
     Problem,
     load_case,
     record_event,
+    repeated_fact,
 )
 from cra_clock.cli.layout import (
     DIM,
@@ -89,7 +91,7 @@ def _record(
     try:
         event = record_event(folder, fields | {"at": at or now, "by": by}, now)
     except CaseError as error:
-        _refuse(ctx, folder.path.name, fields, error)
+        _refuse(ctx, folder, fields, error)
     except OSError as error:
         fail_file("write", error)
     what = _what(event)
@@ -110,7 +112,7 @@ def _record(
 
 def _refuse(
     ctx: typer.Context,
-    case: str,
+    folder: CaseFolder,
     fields: dict[str, object],
     error: CaseError,
 ) -> NoReturn:
@@ -118,13 +120,14 @@ def _refuse(
 
     Args:
         ctx: The context, holding ``--root``.
-        case: The case ID.
+        folder: The case.
         fields: The fields of the event.
         error: The problems found, in the terms of the contract.
 
     Raises:
         typer.Exit: Always, with ``EXIT_PROBLEMS``.
     """
+    case = folder.path.name
     # A problem without a field breaks a rule of the timeline; its message
     # names reports and events only, never a value given by the user.
     problems = [
@@ -133,9 +136,16 @@ def _refuse(
         else p
         for p in in_options(error).problems
     ]
-    needed = FILING_ORDER.get(fields.get("report"))
+    report = fields.get("report")
+    repeated = repeated_fact(folder.events, fields["type"], report)
+    needed = FILING_ORDER.get(report)
     hint = None
-    if needed is not None:
+    if repeated is not None:
+        retract = command_line(
+            ctx, "record", case, "retract", str(repeated.seq)
+        )
+        hint = f"if #{repeated.seq} is wrong, first: {retract}"
+    elif needed is not None:
         report = needed.replace("_", "-")
         hint = f"first: {command_line(ctx, 'record', case, 'filed', report)}"
     fail(CaseError(problems), hint)

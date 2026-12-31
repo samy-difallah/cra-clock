@@ -97,7 +97,8 @@ Rules:
 - A wrong event is never edited: a `retracted` event cancels it, and the correct one is appended. Retracted events stay in the file and in exports.
 - The first line is the case's only `opened` event, written by `open`; `seq` is the line number.
 - A `retracted` event cancels one earlier event that is neither `opened` nor `retracted` and is not already retracted. A retraction is final: to undo it, append the correct event again.
-- For each fact (`decision`, `fix_available`, `filed` per report), the latest event that is not retracted wins.
+- The latest `decision` that is not retracted wins: a decision may change.
+- `fix_available`, and `filed` for each report, are recorded once: a repeated one is rejected until the earlier one is retracted. This is checked when the event is appended, not on load, so a file written before 0.1.4 that repeats such a fact stays valid; the event with the earliest `at` that is not retracted then wins, so a repeat never extends a deadline (§4).
 - `fix_available` is accepted only on `vulnerability` cases.
 - Filing follows the SRP's order: `filed` for the notification requires a filed early warning, and for the final report a filed notification. A `filed` event out of order is rejected; the order is checked when the `filed` event is appended, not again after a later retraction.
 - `at` may be earlier than `recorded_at` (facts recorded after the fact), never later than `recorded_at`.

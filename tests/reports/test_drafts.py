@@ -128,13 +128,14 @@ def _fix(seq, at):
     return {"seq": seq, "type": "fix_available", "at": at}
 
 
-def test_v22_is_the_latest_fix_not_retracted(make_folder, bare, now):
-    """A retracted fix no longer counts; the one before it does."""
+def test_v22_is_the_earliest_fix_not_retracted(make_folder, bare, now):
+    """A retracted fix no longer counts, nor does a later repeat."""
     events = [
-        _fix(2, "2026-11-24T08:00:00Z"),
-        _fix(3, "2026-11-25T08:00:00Z"),
-        {"seq": 4, "type": "retracted", "at": "2026-11-25T09:00:00Z"}
-        | {"retracts": 3},
+        _fix(2, "2026-11-23T08:00:00Z"),
+        _fix(3, "2026-11-24T08:00:00Z"),
+        _fix(4, "2026-11-25T08:00:00Z"),
+        {"seq": 5, "type": "retracted", "at": "2026-11-25T09:00:00Z"}
+        | {"retracts": 2},
     ]
     folder = make_folder(bare("vulnerability"), *events)
     draft = build_draft(folder, Report.FINAL_REPORT, now)

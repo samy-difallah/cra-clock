@@ -143,6 +143,25 @@ def test_a_fix_on_an_incident_is_named_as_the_command(invoke):
     )
 
 
+def test_a_repeated_fact_names_the_event_to_retract(invoke, case_id):
+    """The hint retracts the earlier event, only if it is wrong."""
+    root = f"cra-clock --root {invoke.root} record {case_id}"
+    invoke("record", case_id, "filed", "early-warning")
+    invoke("record", case_id, "filed", "notification")
+    invoke("record", case_id, "fix-available")
+    for args, message, seq in (
+        (("filed", "notification"), "notification is already filed", 3),
+        (("fix-available",), "fix-available is already recorded", 4),
+    ):
+        result = invoke("record", case_id, *args)
+        assert result.exit_code == EXIT_PROBLEMS
+        assert result.stdout == ""
+        assert result.stderr == (
+            f"Error: {case_id}: {message}, as event {seq}\n"
+            f"       if #{seq} is wrong, first: {root} retract {seq}\n"
+        )
+
+
 def test_decision_requires_a_choice(invoke, case_id):
     """``--reported`` or ``--not-reported`` must be given."""
     result = invoke("record", case_id, "decision", "--rationale", "Why.")

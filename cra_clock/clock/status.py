@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from cra_clock.case import CaseFolder, latest
+from cra_clock.case import CaseFolder, earliest, latest
 from cra_clock.clock.rules import DUE_SOON, RULES, Rule
 from cra_clock.models import (
     CRA_CLOCK_VERSION,
@@ -159,7 +159,7 @@ def _trigger_at(folder: CaseFolder, trigger: Trigger) -> datetime | None:
     if trigger is Trigger.AWARE_AT:
         return folder.case.aware_at
     if trigger is Trigger.FIX_AVAILABLE:
-        event = latest(
+        event = earliest(
             folder.events, lambda e: isinstance(e, FixAvailableEvent)
         )
     else:
@@ -175,9 +175,9 @@ def _filed(events: list[Event], report: Report) -> Event | None:
         report: The report.
 
     Returns:
-        The latest ``filed`` event of that report not retracted.
+        The earliest ``filed`` event of that report not retracted.
     """
-    return latest(
+    return earliest(
         events, lambda e: isinstance(e, FiledEvent) and e.report is report
     )
 

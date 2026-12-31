@@ -71,7 +71,7 @@ Source: `type` (`scanner`, `advisory`, `researcher`, `manual`) and an optional f
 
 Manufacturer: `name` and `establishment`, the Article 14(7) inputs: `basis` (`main_establishment`, `authorised_representative`, `importer`, `distributor`, `most_users`) and `member_state`. See §6.
 
-Product: `name` (≤ 255), `version` (≤ 255, a version, build or range), and optional `additional_information` (≤ 255), `type` (`default`, `important`, `critical`), `class` (`I`, `II`; only when `type` is `important`), `category` (free text ≤ 255; the SRP offers a configured list that the glossary does not publish in full), `end_of_support` (bool), `components` (list of names, each ≤ 255).
+Product: `name` (≤ 255), `version` (≤ 255, a version, build or range), and optional `additional_information` (≤ 255; kept here, but the glossary describes it as extra details about the manufacturer, such as the group that owns it), `type` (`default`, `important`, `critical`), `class` (`I`, `II`; only when `type` is `important`), `category` (free text ≤ 255; the SRP offers a configured list that the glossary does not publish in full), `end_of_support` (bool), `components` (list of names, each ≤ 255).
 
 Details: one optional key per narrative field of the SRP field reference below, named in snake case after the SRP field (`general_information`, `user_measures`…).
 

@@ -31,6 +31,7 @@ _VULNERABILITY_ID = re.compile(r"(CVE|EUVD)-\d{4}-\d+")
 VULNERABILITY_ONLY_DETAILS = ("update_details", "malicious_actor")
 INCIDENT_ONLY_DETAILS = (
     "suspected_malicious",
+    "suspected_malicious_description",
     "mitigation_measures",
     "root_cause",
     "initial_assessment",
@@ -218,9 +219,32 @@ class Details(ContractModel):
         | Absent
     ) = None
     suspected_malicious: SuspectedMalicious | Absent = None
+    # No limit: glossary 1.8 states none for this part of i31.
+    suspected_malicious_description: StrictStr | Absent = None
     mitigation_measures: NarrativeText | Absent = None
     root_cause: ShortText | Absent = None
     initial_assessment: NarrativeText | Absent = None
+
+    @model_validator(mode="after")
+    def _no_description_without_suspicion(self) -> Self:
+        """Reject a description of i31 when its answer is ``no``.
+
+        Returns:
+            The details, unchanged.
+
+        Raises:
+            ValueError: When the SRP form would hide the description.
+        """
+        if (
+            self.suspected_malicious is SuspectedMalicious.NO
+            and self.suspected_malicious_description is not None
+        ):
+            msg = (
+                "suspected_malicious_description is not allowed when"
+                " suspected_malicious is no"
+            )
+            raise ValueError(msg)
+        return self
 
 
 class Case(ContractModel):

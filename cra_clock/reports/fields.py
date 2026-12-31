@@ -11,7 +11,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from cra_clock.case import CaseFolder, latest
-from cra_clock.models import FixAvailableEvent, Kind, Report, Requirement
+from cra_clock.models import (
+    FixAvailableEvent,
+    Kind,
+    Report,
+    Requirement,
+    SuspectedMalicious,
+)
 
 Getter = Callable[[CaseFolder], object]
 """Reads the raw value of a field from a loaded case."""
@@ -24,19 +30,31 @@ _ = None  # not part of that stage
 
 # SRP IDs whose value is a timestamp, which tables show in local time too.
 TIME_FIELDS = frozenset({"v22", "v26", "v26a", "i37", "i38"})
-# SRP IDs whose value is a choice of the form, which tables show as the form
-# labels it. The class (9) is not here: "I" and "II" are its labels already.
-CHOICE_FIELDS = frozenset({"1", "8", "13", "i31"})
+# Names of the fields whose value is a choice of the form, which tables show
+# as the form labels it. Names, not SRP IDs: i31 is a choice and a free text.
+# The class (9) is not here: "I" and "II" are its labels already.
+CHOICE_FIELDS = frozenset(
+    {
+        "Notification type",
+        "Product type",
+        "Mitigating measure expected shortly",
+        "Suspected of unlawful or malicious acts",
+    }
+)
 
 
 @dataclass(frozen=True)
 class SrpField:
-    """One SRP field: its ID, name, source and requirement per stage."""
+    """One SRP field: its ID, name, source and requirement per stage.
+
+    ``when`` tells whether the form shows the field for a given case.
+    """
 
     srp_id: str
     name: str
     value: Getter
     stages: tuple[Requirement | None, Requirement | None, Requirement | None]
+    when: Callable[[CaseFolder], bool] = lambda _folder: True
 
     @property
     def kind(self) -> Kind | None:
@@ -106,6 +124,18 @@ def _fix_available(folder: CaseFolder) -> object:
     """
     fix = latest(folder.events, lambda e: isinstance(e, FixAvailableEvent))
     return None if fix is None else fix.at
+
+
+def _suspected(answer: SuspectedMalicious) -> Callable[[CaseFolder], bool]:
+    """Tell whether i31 has a given answer.
+
+    Args:
+        answer: The answer looked for.
+
+    Returns:
+        A condition, true for the cases giving that answer.
+    """
+    return lambda folder: folder.case.details.suspected_malicious is answer
 
 
 # In SRP order. Stages: early warning, notification, final report.
@@ -223,6 +253,22 @@ SRP_FIELDS = (
         "Suspected of unlawful or malicious acts",
         _case("details.suspected_malicious"),
         (R, C, _),
+    ),
+    # The glossary gives the description of i31 no ID of its own; the form
+    # requires it for "Yes", offers it for "Unknown" and hides it for "No".
+    SrpField(
+        "i31",
+        "Description of the suspected acts",
+        _case("details.suspected_malicious_description"),
+        (R, C, _),
+        _suspected(SuspectedMalicious.YES),
+    ),
+    SrpField(
+        "i31",
+        "Description of the suspected acts",
+        _case("details.suspected_malicious_description"),
+        (O, C, _),
+        _suspected(SuspectedMalicious.UNKNOWN),
     ),
     SrpField(
         "i32",

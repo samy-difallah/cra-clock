@@ -159,7 +159,10 @@ def _table(draft: ReportDraft) -> Table:
         name: [] for name in (MISSING_SECTION, *SECTIONS.values())
     }
     for field in draft.fields:
-        missing = field.srp_id in draft.missing
+        # Not by SRP ID: the two rows of i31 share theirs.
+        missing = (
+            field.requirement is Requirement.REQUIRED and field.value is None
+        )
         name = MISSING_SECTION if missing else SECTIONS[field.requirement]
         sections[name].append(field)
     for name, fields in sections.items():
@@ -195,7 +198,7 @@ def _value(field: DraftField) -> Text:
         return Text("Yes" if value else "No")
     if isinstance(value, list):
         return Text(", ".join(value))
-    if field.srp_id in CHOICE_FIELDS:
+    if field.name in CHOICE_FIELDS:
         return Text(value.replace("_", " ").capitalize())
     if field.srp_id in TIME_FIELDS:
         time = datetime.fromisoformat(value)

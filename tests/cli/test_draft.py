@@ -100,6 +100,33 @@ details:
     assert rows["13"] == "Already exists"
 
 
+def test_the_i31_answer_and_its_description_are_told_apart(invoke):
+    """Only the description is missing; once given, it is left alone."""
+    opened = invoke(
+        "open",
+        "--kind",
+        "incident",
+        "--title",
+        "T",
+        "--aware-at",
+        "2026-11-23T14:05:00+01:00",
+    )
+    case_id = opened.stdout.strip()
+    case_file = invoke.root / case_id / "case.yaml"
+    text = case_file.read_text() + "details:\n  suspected_malicious: 'yes'\n"
+    case_file.write_text(text)
+    table = _plain(invoke("draft", case_id, "early-warning").stdout)
+    missing, required = table.split("Required")
+    assert "Description of the suspected acts" in missing
+    assert "Suspected of unlawful" not in missing
+    assert "Suspected of unlawful" in required
+    case_file.write_text(
+        text + "  suspected_malicious_description: APT_29 note\n"
+    )
+    table = _plain(invoke("draft", case_id, "early-warning").stdout)
+    assert "APT_29 note" in table
+
+
 def test_a_long_word_is_folded_never_cut(invoke, case_id, monkeypatch):
     """A URL wider than the column is shown whole, to be copied."""
     monkeypatch.setenv("COLUMNS", "80")

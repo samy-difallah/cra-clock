@@ -66,6 +66,10 @@
           "$ref": "#/$defs/SuspectedMalicious",
           "title": "Suspected Malicious"
         },
+        "suspected_malicious_description": {
+          "title": "Suspected Malicious Description",
+          "type": "string"
+        },
         "mitigation_measures": {
           "maxLength": 4000,
           "title": "Mitigation Measures",

@@ -281,6 +281,8 @@ Short term (committed):
 
 - **v0.1** Case core: case folders and events, deadline rules and status, report drafts with validation, CSIRT lookup. See §3–§6 and §9.
 - **v0.2** Evidence: hashed events, exploitation check (CISA KEV, EUVD), audit export. See §7–§8.
+  - `open --id NAME`: an optional case ID chosen by the user, of lowercase letters, digits and hyphens only, so that it is never a path. Without it, cases keep the `<year>-<seq>` numbering. The ID stays the folder name and does not change after `open`; the title still can. **Provisional**, detailed when v0.2 is planned.
+  - `--root` is renamed `--cases-dir`, which says what the folder holds. No alias is kept: `--root` becomes a usage error, a breaking change called out in the changelog.
 
 Medium term (planned, adjustable):
 

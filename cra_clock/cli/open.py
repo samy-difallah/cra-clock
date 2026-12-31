@@ -7,6 +7,7 @@ import typer
 
 from cra_clock.case import CASE_FILE, CaseError, open_case
 from cra_clock.cli.options import (
+    TIME_EXAMPLE,
     ReportName,
     command_line,
     current_time,
@@ -29,22 +30,33 @@ def open_command(
             # Typer 0.27 would name the option after this metavar: --KIND.
             "--kind",
             metavar="KIND",
-            help="What the case reports: vulnerability or incident.",
+            help="The kind of case: vulnerability (actively exploited) or"
+            " incident (severe).",
         ),
     ],
-    title: Annotated[str, typer.Option(metavar="TEXT", help="SRP field 2.")],
+    title: Annotated[
+        str,
+        typer.Option(
+            metavar="TEXT",
+            help="The name of the case, up to 255 characters; also the title"
+            " of its report.",
+        ),
+    ],
     aware_at: Annotated[
         datetime,
         typer.Option(
             parser=parse_time,
             metavar="TIME",
-            help="When you became aware, RFC 3339 with an offset.",
+            help="When you became aware, which starts the 24- and 72-hour"
+            f" deadlines; with a UTC offset, such as {TIME_EXAMPLE}.",
         ),
     ],
     vulnerability: Annotated[
         list[str] | None,
         typer.Option(
-            metavar="ID", help="A CVE or EUVD ID; repeat for several."
+            metavar="ID",
+            help="A CVE or EUVD ID, such as CVE-2026-1234, for a vulnerability"
+            " case; repeat the option for several.",
         ),
     ] = None,
 ) -> None:
@@ -53,7 +65,7 @@ def open_command(
     Args:
         ctx: The context, holding ``--root``.
         kind: What the case reports.
-        title: SRP field 2.
+        title: The name of the case, SRP field 2.
         aware_at: When the manufacturer became aware.
         vulnerability: CVE and EUVD IDs.
     """

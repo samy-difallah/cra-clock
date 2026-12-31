@@ -75,7 +75,7 @@ def status_command(
         ),
     ] = Format.TABLE,
 ) -> None:
-    """Show every deadline, its state and the case flags.
+    """Show each case's deadlines, their states and what is still missing.
 
     Args:
         ctx: The context, holding ``--root``.

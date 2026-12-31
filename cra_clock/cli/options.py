@@ -21,6 +21,7 @@ EXIT_USAGE = 2
 
 DEFAULT_ROOT = Path("cases")
 ERROR_PREFIX = "Error: "
+TIME_EXAMPLE = "2026-11-23T14:05:00+01:00"
 
 DISCLAIMER = (
     "cra-clock is not legal advice: it records the decisions people make"
@@ -79,7 +80,7 @@ def parse_time(value: str) -> datetime:
     except ValidationError as error:
         msg = (
             f"{value!r} is not RFC 3339 with an offset, such as"
-            " 2026-11-23T14:05:00+01:00 or 2026-11-23T13:05:00Z"
+            f" {TIME_EXAMPLE} or 2026-11-23T13:05:00Z"
         )
         if _only_lacks_offset(value):
             msg = f"{value!r} has no offset; add one, such as +01:00 or Z"
@@ -123,13 +124,17 @@ At = Annotated[
     typer.Option(
         parser=parse_time,
         metavar="TIME",
-        help="When it happened, RFC 3339 with an offset; now if omitted.",
+        help="When it happened, with a UTC offset, such as"
+        f" {TIME_EXAMPLE}; now if omitted.",
     ),
 ]
 """The ``--at`` option of ``record``."""
 
 By = Annotated[
-    str | None, typer.Option(metavar="NAME", help="Who records it.")
+    str | None,
+    typer.Option(
+        metavar="NAME", help="The name of the person recording this."
+    ),
 ]
 """The ``--by`` option of ``record``."""
 
@@ -142,7 +147,10 @@ CaseId = Annotated[
 
 AnyCase = Annotated[
     str | None,
-    typer.Argument(metavar="CASE", help="The case ID; every case if omitted."),
+    typer.Argument(
+        metavar="CASE",
+        help="The case ID, such as 2026-0001; every case if omitted.",
+    ),
 ]
 """The optional case argument of ``status`` and ``validate``."""
 

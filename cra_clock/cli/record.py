@@ -173,22 +173,21 @@ def _what(event: Event) -> str:
     return event.type.replace("_", " ")
 
 
-@record_app.command(
-    help="Record the decision on whether the case is reported."
-)
+@record_app.command(help="Record the decision to report the case or not.")
 def decision(
     ctx: typer.Context,
     reported: Annotated[
         bool,
-        typer.Option(
-            "--reported/--not-reported", help="Whether the case is reported."
-        ),
+        typer.Option("--reported/--not-reported", help="What was decided."),
     ],
-    rationale: Annotated[str, typer.Option(metavar="TEXT", help="Why.")],
+    rationale: Annotated[
+        str,
+        typer.Option(metavar="TEXT", help="The reasons for the decision."),
+    ],
     at: At = None,
     by: By = None,
 ) -> None:
-    """Record the decision on whether the case is reported.
+    """Record the decision to report the case or not.
 
     Args:
         ctx: The context, holding the case folder.
@@ -207,7 +206,8 @@ def decision(
 
 @record_app.command(
     "fix-available",
-    help="Record that a corrective or mitigating measure is available.",
+    help="Record an available fix or mitigation; starts the final report's"
+    " 14 days.",
 )
 def fix_available(ctx: typer.Context, at: At = None, by: By = None) -> None:
     """Record that a corrective or mitigating measure is available.
@@ -220,7 +220,10 @@ def fix_available(ctx: typer.Context, at: At = None, by: By = None) -> None:
     _record(ctx, {"type": EventType.FIX_AVAILABLE}, at, by)
 
 
-@record_app.command(help="Record that a report was filed on the SRP.")
+@record_app.command(
+    help="Record a report you filed on ENISA's platform; cra-clock files"
+    " nothing."
+)
 def filed(
     ctx: typer.Context,
     report: Annotated[
@@ -233,7 +236,11 @@ def filed(
     ],
     reference: Annotated[
         str | None,
-        typer.Option(metavar="ID", help="The SRP notification ID."),
+        typer.Option(
+            metavar="ID",
+            help="The notification ID given by ENISA's reporting platform"
+            " (SRP).",
+        ),
     ] = None,
     at: At = None,
     by: By = None,
@@ -255,19 +262,23 @@ def filed(
     _record(ctx, fields, at, by)
 
 
-@record_app.command(help="Cancel a wrong event; it stays in the timeline.")
+@record_app.command(
+    help="Cancel an event recorded by mistake; it stays in the timeline."
+)
 def retract(
     ctx: typer.Context,
     seq: Annotated[
         int,
         typer.Argument(
-            metavar="SEQ", help="The number of the event: 4 for #4."
+            metavar="SEQ",
+            help="The number of the event, shown when it was recorded: 4 for"
+            " #4.",
         ),
     ],
     at: At = None,
     by: By = None,
 ) -> None:
-    """Cancel a wrong event; it stays in the timeline.
+    """Cancel an event recorded by mistake; it stays in the timeline.
 
     Args:
         ctx: The context, holding the case folder.

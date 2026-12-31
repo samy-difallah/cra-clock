@@ -101,6 +101,7 @@ Rules:
 - `fix_available`, and `filed` for each report, are recorded once: a repeated one is rejected until the earlier one is retracted. This is checked when the event is appended, not on load, so a file written before 0.1.4 that repeats such a fact stays valid; the event with the earliest `at` that is not retracted then wins, so a repeat never extends a deadline (§4).
 - `fix_available` is accepted only on `vulnerability` cases.
 - Filing follows the SRP's order: `filed` for the notification requires a filed early warning, and for the final report a filed notification. A `filed` event out of order is rejected; the order is checked when the `filed` event is appended, not again after a later retraction.
+- A `filed` event dated before `aware_at`, or before the filing of the report it follows, is rejected. This is checked when the event is appended, not on load, so a file written before 0.1.4 stays valid. A `fix_available` event may be dated before `aware_at`: exploitation is sometimes found after the fix.
 - `at` may be earlier than `recorded_at` (facts recorded after the fact), never later than `recorded_at`.
 - v0.2 adds `prev_sha256` to every line (§7); v0.1 files stay valid, as the hash chain starts at the first hashed line.
 

@@ -3,7 +3,7 @@
 import pytest
 from rich.text import Text
 
-from cra_clock.case import EVENTS_FILE, load_case
+from cra_clock.case import CASE_FILE, EVENTS_FILE, load_case
 from cra_clock.cli import EXIT_PROBLEMS, EXIT_USAGE
 from cra_clock.models import DecisionEvent, FiledEvent
 
@@ -160,6 +160,32 @@ def test_a_repeated_fact_names_the_event_to_retract(invoke, case_id):
             f"Error: {case_id}: {message}, as event {seq}\n"
             f"       if #{seq} is wrong, first: {root} retract {seq}\n"
         )
+
+
+def test_a_filing_dated_too_early_says_what_to_correct(invoke, case_id):
+    """Either ``aware_at`` or the earlier filing may be the wrong date."""
+    filed = ("record", case_id, "filed")
+    result = invoke(*filed, "early-warning", "--at", "2026-11-23T13:04:59Z")
+    assert result.exit_code == EXIT_PROBLEMS
+    assert result.stdout == ""
+    assert result.stderr == (
+        f"Error: {case_id}: early-warning cannot be filed before aware-at,"
+        " 2026-11-23T13:05:00Z\n"
+        "       if aware_at is wrong, correct it in"
+        f" {invoke.root / case_id / CASE_FILE}\n"
+    )
+    invoke(*filed, "early-warning", "--at", AT)
+    result = invoke(*filed, "notification", "--at", "2026-11-23T13:59:59Z")
+    assert result.exit_code == EXIT_PROBLEMS
+    assert result.stdout == ""
+    assert result.stderr == (
+        f"Error: {case_id}: notification cannot be filed before"
+        " early-warning, filed 2026-11-23T14:00:00Z as event 2\n"
+        f"       if #2 is wrong, first: cra-clock --root {invoke.root}"
+        f" record {case_id} retract 2\n"
+    )
+    events = load_case(invoke.root / case_id).events
+    assert [e.seq for e in events] == [1, 2]
 
 
 def test_decision_requires_a_choice(invoke, case_id):

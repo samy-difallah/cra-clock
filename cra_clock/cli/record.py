@@ -8,6 +8,7 @@ import typer
 from rich.text import Text
 
 from cra_clock.case import (
+    CASE_FILE,
     FILING_ORDER,
     CaseError,
     CaseFolder,
@@ -88,8 +89,9 @@ def _record(
     if isinstance(seq, int) and not 1 <= seq <= len(folder.events):
         msg = f"{folder.path.name}: no event #{seq} to retract"
         fail(CaseError([Problem(None, msg)]))
+    fields = fields | {"at": at or now, "by": by}
     try:
-        event = record_event(folder, fields | {"at": at or now, "by": by}, now)
+        event = record_event(folder, fields, now)
     except CaseError as error:
         _refuse(ctx, folder, fields, error)
     except OSError as error:
@@ -136,18 +138,22 @@ def _refuse(
         else p
         for p in in_options(error).problems
     ]
-    report = fields.get("report")
-    repeated = repeated_fact(folder.events, fields["type"], report)
+    at, report = fields["at"], fields.get("report")
+    wrong = repeated_fact(folder.events, fields["type"], report)
     needed = FILING_ORDER.get(report)
+    earlier = needed and repeated_fact(folder.events, EventType.FILED, needed)
     hint = None
-    if repeated is not None:
-        retract = command_line(
-            ctx, "record", case, "retract", str(repeated.seq)
-        )
-        hint = f"if #{repeated.seq} is wrong, first: {retract}"
-    elif needed is not None:
-        report = needed.replace("_", "-")
-        hint = f"first: {command_line(ctx, 'record', case, 'filed', report)}"
+    if wrong is None and needed and earlier is None:
+        name = needed.replace("_", "-")
+        hint = f"first: {command_line(ctx, 'record', case, 'filed', name)}"
+    elif wrong is None and report and at < folder.case.aware_at:
+        file = folder.path / CASE_FILE
+        hint = f"if aware_at is wrong, correct it in {file}"
+    elif wrong is None and earlier and at < earlier.at:
+        wrong = earlier
+    if wrong is not None:
+        retract = command_line(ctx, "record", case, "retract", str(wrong.seq))
+        hint = f"if #{wrong.seq} is wrong, first: {retract}"
     fail(CaseError(problems), hint)
 
 

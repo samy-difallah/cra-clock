@@ -10,7 +10,11 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from cra_clock.case.events import check_event, repeated_fact
+from cra_clock.case.events import (
+    check_event,
+    check_filing_date,
+    repeated_fact,
+)
 from cra_clock.case.files import append_line, write_atomic
 from cra_clock.case.problems import (
     CaseError,
@@ -198,7 +202,9 @@ def record_event(
             else f"{new.type} is already recorded"
         )
         raise CaseError([Problem(None, f"{fact}, as event {repeated.seq}")])
-    if message := check_event(folder.case.kind, folder.events, new):
+    if message := check_event(
+        folder.case.kind, folder.events, new
+    ) or check_filing_date(folder.case.aware_at, folder.events, new):
         raise CaseError([Problem(None, message)])
     append_line(
         folder.path / EVENTS_FILE, EVENT_ADAPTER.dump_json(new).decode()

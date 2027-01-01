@@ -186,6 +186,49 @@ def test_a_filing_before_the_report_it_follows_is_refused(incident, now):
     )
 
 
+def _retract(folder, seq, now):
+    """Retract an event of the timeline."""
+    record_event(
+        folder, {"type": "retracted", "retracts": seq, "at": now}, now
+    )
+
+
+def test_a_refiled_report_is_not_dated_after_the_next_one(incident, now):
+    """A later date would move the final report's deadline."""
+    final = now - 2 * SECOND
+    record_event(incident, _filed("early_warning", final - SECOND), now)
+    record_event(incident, _filed("notification", final - SECOND), now)
+    record_event(incident, _filed("final_report", final), now)
+    _retract(incident, 3, now)
+    _rejected(
+        incident,
+        _filed("notification", final + SECOND),
+        now,
+        "notification cannot be filed after final_report,"
+        " filed 2026-11-23T13:59:58Z as event 4",
+    )
+    for at in (final, final - SECOND):
+        seq = record_event(incident, _filed("notification", at), now).seq
+        _retract(incident, seq, now)
+
+
+def test_a_refiled_report_is_checked_against_every_later_one(incident, now):
+    """The notification is retracted too: the final report still counts."""
+    final = now - SECOND
+    for report in Report:
+        record_event(incident, _filed(report, final), now)
+    _retract(incident, 3, now)
+    _retract(incident, 2, now)
+    _rejected(
+        incident,
+        _filed("early_warning", now),
+        now,
+        "early_warning cannot be filed after final_report,",
+    )
+    _retract(incident, 4, now)
+    record_event(incident, _filed("early_warning", now), now)
+
+
 def test_a_fix_may_be_older_than_awareness(vulnerability, now):
     """Exploitation is sometimes found after the fix was released."""
     at = vulnerability.case.aware_at - timedelta(days=30)

@@ -14,6 +14,7 @@ from cra_clock.case import (
     CaseFolder,
     Problem,
     load_case,
+    misordered_filing,
     record_event,
     repeated_fact,
 )
@@ -149,8 +150,8 @@ def _refuse(
     elif wrong is None and report and at < folder.case.aware_at:
         file = folder.path / CASE_FILE
         hint = f"if aware_at is wrong, correct it in {file}"
-    elif wrong is None and earlier and at < earlier.at:
-        wrong = earlier
+    elif wrong is None and report:
+        wrong = misordered_filing(folder.events, report, at)
     if wrong is not None:
         retract = command_line(ctx, "record", case, "retract", str(wrong.seq))
         hint = f"if #{wrong.seq} is wrong, first: {retract}"

@@ -114,10 +114,40 @@ def repeated_fact(
     )
 
 
+def misordered_filing(
+    events: list[Event], report: Report, at: datetime
+) -> Event | None:
+    """Find the filing of another report that contradicts a filing date.
+
+    Later reports count too: a report may be filed again in the timeline
+    after them, once its first filing is retracted.
+
+    Args:
+        events: The timeline.
+        report: The report to record as filed.
+        at: When it was filed.
+
+    Returns:
+        The filing of the report it follows when dated after ``at``, or
+        that of a later report when dated before ``at``; ``None`` when
+        the dates are in order.
+    """
+    needed = FILING_ORDER.get(report)
+    earlier = needed and repeated_fact(events, EventType.FILED, needed)
+    if earlier and at < earlier.at:
+        return earlier
+    reports = list(Report)
+    for following in reports[reports.index(report) + 1 :]:
+        later = repeated_fact(events, EventType.FILED, following)
+        if later and at > later.at:
+            return later
+    return None
+
+
 def check_filing_date(
     aware_at: datetime, previous: list[Event], event: Event
 ) -> str | None:
-    """Check that a report is not dated before what it must follow.
+    """Check that a report is dated in the order of the filings.
 
     Checked when an event is recorded, never on load, as
     ``repeated_fact``. A fix may be older than ``aware_at``: exploitation
@@ -133,15 +163,15 @@ def check_filing_date(
     """
     if not isinstance(event, FiledEvent):
         return None
-    refused = f"{event.report} cannot be filed before"
+    refused = f"{event.report} cannot be filed"
     if event.at < aware_at:
-        return f"{refused} aware_at, {rfc3339(aware_at)}"
-    needed = FILING_ORDER.get(event.report)
-    earlier = needed and repeated_fact(previous, EventType.FILED, needed)
-    if earlier and event.at < earlier.at:
-        when = f"filed {rfc3339(earlier.at)} as event {earlier.seq}"
-        return f"{refused} {needed}, {when}"
-    return None
+        return f"{refused} before aware_at, {rfc3339(aware_at)}"
+    other = misordered_filing(previous, event.report, event.at)
+    if other is None:
+        return None
+    side = "before" if event.at < other.at else "after"
+    when = f"filed {rfc3339(other.at)} as event {other.seq}"
+    return f"{refused} {side} {other.report}, {when}"
 
 
 def check_event(

@@ -149,6 +149,7 @@ def test_a_year_without_free_ids_is_an_error(root, now):
         ({"kind": Kind.INCIDENT, "vulnerabilities": ["CVE-2026-1"]}, None),
         ({"vulnerabilities": ["GHSA-1234"]}, "vulnerabilities.0"),
         ({"aware_at": "2026-11-23T14:05:00"}, "aware_at"),
+        ({"aware_at": "0026-11-23T14:05:00Z"}, "aware_at"),
     ],
 )
 def test_invalid_values_write_nothing(root, now, kwargs, field):
@@ -279,6 +280,59 @@ def test_a_quoting_mistake_says_what_to_write(
         load_case(vulnerability.path)
     line = len(given.splitlines()) + 1
     assert _problems(error) == [("case.yaml", line, field, message)]
+
+
+@pytest.mark.parametrize(
+    ("text", "field", "message"),
+    [
+        ("occurred_at: 2026-11-31T10:00:00Z", "occurred_at", "day "),
+        ("occurred_at: 2026-13-01T10:00:00Z", "occurred_at", "month "),
+        ("occurred_at: 2026-11-30T25:00:00Z", "occurred_at", "hour "),
+        ("occurred_at: 2026-11-30T10:00:00+99:00", "occurred_at", "offset "),
+        ("2026-11-31: x", "2026-11-31", "day "),
+        ("member_states: [FR, 2026-11-31]", "member_states.1", "day "),
+        (
+            "product: {name: p, version: 0x_}",
+            "product.version",
+            'not a number; write "0x_", with the quotes',
+        ),
+        ("summary: !!int ''", "summary", "not a number"),
+        ("summary: !!bool x", "summary", "not a boolean"),
+        ("summary: !!timestamp x", "summary", "not a timestamp"),
+    ],
+)
+def test_a_value_yaml_cannot_convert_is_reported(
+    vulnerability, text, field, message
+):
+    """An impossible date or number is a problem, not a crash."""
+    file = vulnerability.path / CASE_FILE
+    given = file.read_text()
+    file.write_text(f"{given}{text}\n")
+    with pytest.raises(CaseError) as error:
+        load_case(vulnerability.path)
+    [problem] = _problems(error)
+    line = len(given.splitlines()) + 1
+    assert problem[:3] == ("case.yaml", line, field)
+    assert problem[3].startswith(message)
+
+
+def test_every_value_yaml_cannot_convert_is_reported_at_once(vulnerability):
+    """With duplicate keys; a key that is a list does not get in the way."""
+    (vulnerability.path / CASE_FILE).write_text(
+        "occurred_at: 2026-11-31T10:00:00Z\n"
+        "title: a\n"
+        "title: b\n"
+        "summary: 0x_\n"
+        "? [a]\n"
+        ": b\n"
+    )
+    with pytest.raises(CaseError) as error:
+        load_case(vulnerability.path)
+    assert [(line, field) for _, line, field, _ in _problems(error)] == [
+        (1, "occurred_at"),
+        (3, "title"),
+        (4, "summary"),
+    ]
 
 
 def test_a_case_file_that_is_not_utf8_is_reported(vulnerability):

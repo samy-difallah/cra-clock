@@ -51,6 +51,34 @@ def test_timestamp_rejects_anything_but_rfc_3339_with_an_offset(value):
         timestamp.validate_python(value)
 
 
+@pytest.mark.parametrize(
+    ("value", "accepted"),
+    [
+        ("0001-01-01T00:00:00+05:00", False),
+        ("0026-12-23T10:00:00Z", False),
+        ("0999-12-31T23:59:59Z", False),
+        ("1000-01-01T00:00:00+00:01", False),
+        ("1000-01-01T00:00:00Z", True),
+        ("9998-12-31T23:59:59Z", True),
+        ("9999-01-01T00:00:00+00:01", True),
+        ("9999-01-01T00:00:00Z", False),
+        ("9999-12-31T23:59:59-05:00", False),
+    ],
+)
+def test_timestamp_rejects_a_year_cra_clock_cannot_compute_with(
+    value, accepted
+):
+    """The UTC year counts; an offset at either end is no crash."""
+    for given in (value, datetime.fromisoformat(value)):
+        if accepted:
+            assert timestamp.validate_python(given) == datetime.fromisoformat(
+                value
+            )
+        else:
+            with pytest.raises(ValidationError, match="between 1000 and 9998"):
+                timestamp.validate_python(given)
+
+
 def test_timestamp_is_written_in_utc_with_z():
     """Output timestamps are RFC 3339 in UTC, with ``Z``."""
     parsed = timestamp.validate_python("2026-11-23T14:05:00+01:00")

@@ -188,6 +188,26 @@ def test_a_filing_dated_too_early_says_what_to_correct(invoke, case_id):
     assert [e.seq for e in events] == [1, 2]
 
 
+def test_a_filing_dated_too_late_says_what_to_retract(invoke, case_id):
+    """The later filing may be the one with the wrong date."""
+    record = ("record", case_id)
+    invoke(*record, "filed", "early-warning", "--at", AT)
+    invoke(*record, "filed", "notification", "--at", AT)
+    invoke(*record, "retract", "2")
+    late = ("filed", "early-warning", "--at", "2026-11-23T14:00:01Z")
+    result = invoke(*record, *late)
+    assert result.exit_code == EXIT_PROBLEMS
+    assert result.stdout == ""
+    assert result.stderr == (
+        f"Error: {case_id}: early-warning cannot be filed after"
+        " notification, filed 2026-11-23T14:00:00Z as event 3\n"
+        f"       if #3 is wrong, first: cra-clock --root {invoke.root}"
+        f" record {case_id} retract 3\n"
+    )
+    events = load_case(invoke.root / case_id).events
+    assert [e.seq for e in events] == [1, 2, 3, 4]
+
+
 def test_decision_requires_a_choice(invoke, case_id):
     """``--reported`` or ``--not-reported`` must be given."""
     result = invoke("record", case_id, "decision", "--rationale", "Why.")

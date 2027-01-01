@@ -4,6 +4,7 @@ from cra_clock.case.events import (
     FILING_ORDER,
     earliest,
     latest,
+    misordered_filing,
     repeated_fact,
     retracted_seqs,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "earliest",
     "latest",
     "load_case",
+    "misordered_filing",
     "open_case",
     "record_event",
     "repeated_fact",

@@ -3,6 +3,7 @@
 import json
 import re
 
+import pytest
 from rich.text import Text
 from typer.testing import CliRunner
 
@@ -46,6 +47,38 @@ def test_json_is_the_status_document_of_one_case(invoke, case_id):
     ]
     assert case["flags"] == []
     assert "next" not in case
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["occurred_at: 2026-11-31T10:00:00Z", "aware_at: 9999-12-31T10:00:00Z"],
+)
+def test_an_impossible_date_does_not_hide_the_other_cases(
+    invoke, case_id, line
+):
+    """The case at fault is named on stderr; the other one is shown."""
+    invoke(
+        "open",
+        "--kind",
+        "incident",
+        "--title",
+        "T",
+        "--aware-at",
+        "2026-11-01T00:00:00Z",
+    )
+    file = invoke.root / case_id / "case.yaml"
+    field = line.split(":")[0]
+    kept = [
+        given
+        for given in file.read_text().splitlines()
+        if not given.startswith(field)
+    ]
+    file.write_text("\n".join([*kept, line, ""]))
+    result = invoke("status", "--format", "json")
+    assert result.exit_code == EXIT_PROBLEMS
+    shown = json.loads(result.stdout)["cases"]
+    assert [case["case_id"] for case in shown] == ["2026-0002"]
+    assert f"case.yaml:{len(kept) + 1}: {field}: " in result.stderr
 
 
 def test_a_broken_case_does_not_hide_the_others(invoke, case_id):

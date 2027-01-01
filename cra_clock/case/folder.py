@@ -49,6 +49,17 @@ MAX_CASE_SEQ = 10**CASE_SEQ_DIGITS - 1
 # Lets open_case validate its input before an ID is claimed.
 _PLACEHOLDER_ID = "0000-0000"
 _YAML_STRING = "tag:yaml.org,2002:str"
+_YAML_TIMESTAMP = "tag:yaml.org,2002:timestamp"
+# The unquoted values YAML converts, and what a person calls them.
+_YAML_CONVERTED = {
+    "tag:yaml.org,2002:bool": "boolean",
+    "tag:yaml.org,2002:float": "number",
+    "tag:yaml.org,2002:int": "number",
+    _YAML_TIMESTAMP: "timestamp",
+}
+# What PyYAML lets through, instead of a YAMLError, when one of these
+# conversions fails.
+_CONVERSION_ERRORS = (ArithmeticError, AttributeError, LookupError, ValueError)
 # The choices YAML reads as booleans when they are not quoted.
 _QUOTED_CHOICES = {
     "measure_expected_shortly": MeasureExpected,
@@ -347,7 +358,11 @@ def _read_case_file(path: Path, problems: list[Problem]) -> Case | None:
         reason = getattr(error, "problem", None) or str(error)
         problems.append(Problem(file, f"invalid YAML: {reason}", line))
         return None
-    found = _duplicate_keys(file, node)
+    except _CONVERSION_ERRORS:
+        # An impossible date, such as 31 November: _node_problems finds it.
+        problems.extend(_node_problems(file, node))
+        return None
+    found = _node_problems(file, node)
     try:
         case = Case.model_validate(data)
     except ValidationError as error:
@@ -443,15 +458,19 @@ def _locate(
     return line + 1, node
 
 
-def _duplicate_keys(file: Path, root: yaml.Node | None) -> list[Problem]:
-    """Find duplicate keys, which the YAML loader silently overwrites.
+def _node_problems(file: Path, root: yaml.Node | None) -> list[Problem]:
+    """Find what the YAML loader does not report, with its line and field.
+
+    It silently overwrites duplicate keys, and stops without a line on a
+    value it cannot convert.
 
     Args:
         file: The case file, for the problems.
         root: The document's root node.
 
     Returns:
-        One problem per repeated key.
+        One problem per repeated key or value impossible to convert, in
+        line order.
     """
     found: list[Problem] = []
     # An alias may make the node graph cyclic: visit each node once.
@@ -465,6 +484,9 @@ def _duplicate_keys(file: Path, root: yaml.Node | None) -> list[Problem]:
         if isinstance(node, yaml.MappingNode):
             keys: set[object] = set()
             for key, value in node.value:
+                if not isinstance(key, yaml.ScalarNode):
+                    # An error of the loader, unless a value stopped it first.
+                    continue
                 here = (*path, key.value)
                 if key.value in keys:
                     found.append(
@@ -476,12 +498,36 @@ def _duplicate_keys(file: Path, root: yaml.Node | None) -> list[Problem]:
                         )
                     )
                 keys.add(key.value)
-                stack.append((value, here))
+                stack.extend([(key, here), (value, here)])
         elif isinstance(node, yaml.SequenceNode):
             stack.extend(
                 (item, (*path, index)) for index, item in enumerate(node.value)
             )
-    return found
+        elif message := _conversion_error(node):
+            line = node.start_mark.line + 1
+            found.append(Problem(file, message, line, dotted(path)))
+    return sorted(found, key=lambda problem: problem.line or 0)
+
+
+def _conversion_error(node: yaml.Node) -> str | None:
+    """Tell why YAML cannot convert a value, such as 31 November.
+
+    Args:
+        node: The node of the value.
+
+    Returns:
+        What is wrong with it, or ``None`` when YAML can read it.
+    """
+    if node.tag not in _YAML_CONVERTED:
+        return None
+    try:
+        yaml.SafeLoader("").construct_object(node)
+    except _CONVERSION_ERRORS as error:
+        if node.tag == _YAML_TIMESTAMP and isinstance(error, ValueError):
+            return str(error)
+        kind = _YAML_CONVERTED[node.tag]
+        return f'not a {kind}; write "{node.value}", with the quotes'
+    return None
 
 
 def _read_events(

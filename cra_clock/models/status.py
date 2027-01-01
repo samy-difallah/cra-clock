@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 
-from pydantic import StrictInt, StrictStr
+from pydantic import AwareDatetime, StrictInt, StrictStr
 
 from cra_clock.models.case import CaseId
 from cra_clock.models.common import (
@@ -62,7 +62,8 @@ class Deadline(ContractModel):
     report: Report
     trigger: Trigger
     trigger_at: Timestamp | Absent = None
-    due_at: Timestamp | Absent = None
+    # Computed in UTC, not recorded: it may pass the years of a Timestamp.
+    due_at: AwareDatetime | Absent = None
     state: State
     remaining_seconds: StrictInt | Absent = None
     filed_at: Timestamp | Absent = None

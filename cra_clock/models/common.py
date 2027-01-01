@@ -19,6 +19,7 @@ from pydantic import (
     model_validator,
 )
 from pydantic.json_schema import SkipJsonSchema
+from pydantic_core import PydanticCustomError
 
 SCHEMA_VERSION = "0.1.0"
 CRA_CLOCK_VERSION = version("cra-clock")
@@ -65,6 +66,13 @@ EU_MEMBER_STATES = frozenset(
     }
 )
 
+# Case IDs take the year as four digits, and the latest deadline computed
+# from a time, a month later, must still be a date Python can hold.
+_EARLIEST_TIME = datetime(1000, 1, 1, tzinfo=UTC)
+_LATEST_TIME = datetime(9999, 1, 1, tzinfo=UTC)
+YEAR_ERROR = "timestamp_year"
+"""The Pydantic error type of a timestamp whose year is out of range."""
+
 # Uppercase T and Z only, as cra-clock writes them; the offset is required.
 _RFC3339 = re.compile(
     r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})"
@@ -107,7 +115,15 @@ def _to_utc(value: datetime) -> datetime:
 
     Returns:
         The same instant in UTC.
+
+    Raises:
+        PydanticCustomError: When its UTC year is out of range.
     """
+    # Before the conversion, which overflows in the years 1 and 9999.
+    if not _EARLIEST_TIME <= value < _LATEST_TIME:
+        raise PydanticCustomError(
+            YEAR_ERROR, "the year must be between 1000 and 9998, in UTC"
+        )
     return value.astimezone(UTC)
 
 

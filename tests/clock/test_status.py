@@ -107,6 +107,24 @@ def test_a_report_filed_at_due_at_is_on_time(
     assert deadline.remaining_seconds is None
 
 
+@pytest.mark.parametrize("kind", ["vulnerability", "incident"])
+def test_the_last_time_accepted_still_has_its_deadlines(make_folder, kind):
+    """A deadline may fall after the years a recorded time is held to."""
+    last = {
+        "at": "9998-12-31T23:59:59Z",
+        "recorded_at": "9998-12-31T23:59:59Z",
+    }
+    trigger = [
+        {**EARLY_WARNING, **last},
+        {**NOTIFICATION, **last},
+    ]
+    if kind == "vulnerability":
+        trigger = [{**FIX, **last}]
+    folder = make_folder(kind, *trigger, aware_at=last["at"])
+    deadlines = compute_status(folder, NOW).deadlines
+    assert [d.due_at.year for d in deadlines] == [9999] * 3
+
+
 def test_a_bare_case_waits_for_its_final_report_trigger(make_folder):
     """No due time is assumed while the trigger is not recorded."""
     status = compute_status(make_folder("vulnerability"), NOW)

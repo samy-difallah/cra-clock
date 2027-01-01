@@ -73,10 +73,12 @@ def test_open_takes_vulnerabilities(invoke, case_id):
         ("2026-11-23T14:05:00", "has no offset; add one, such as +01:00 or Z"),
         ("2026-11-23", "is not RFC 3339 with an offset"),
         ("yesterday", "is not RFC 3339 with an offset"),
+        ("0026-11-23T14:05:00Z", "the year must be between 1000 and 9998"),
+        ("0001-01-01T00:00:00+05:00", "the year must be between 1000 and"),
     ],
 )
-def test_a_time_without_offset_is_a_usage_error(invoke, aware_at, reason):
-    """Times need an offset; nothing is assumed, nothing is written."""
+def test_an_invalid_time_is_a_usage_error(invoke, aware_at, reason):
+    """Times need an offset and a year in range; nothing is written."""
     result = invoke(
         "open", "--kind", "incident", "--title", "T", "--aware-at", aware_at
     )

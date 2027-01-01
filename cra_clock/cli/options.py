@@ -13,7 +13,7 @@ import typer
 from pydantic import TypeAdapter, ValidationError
 
 from cra_clock.case import CaseError, Problem, rfc3339
-from cra_clock.models import CASE_ID_PATTERN, Timestamp
+from cra_clock.models import CASE_ID_PATTERN, YEAR_ERROR, Timestamp
 
 # Exit codes of §9 of the design; 2 is also Click's for usage errors.
 EXIT_PROBLEMS = 1
@@ -73,7 +73,8 @@ def parse_time(value: str) -> datetime:
         The time in UTC.
 
     Raises:
-        typer.BadParameter: When the time is malformed or has no offset.
+        typer.BadParameter: When the time is malformed, has no offset or
+            has a year out of range.
     """
     try:
         return _TIMESTAMP.validate_python(value)
@@ -82,7 +83,10 @@ def parse_time(value: str) -> datetime:
             f"{value!r} is not RFC 3339 with an offset, such as"
             f" {TIME_EXAMPLE} or 2026-11-23T13:05:00Z"
         )
-        if _only_lacks_offset(value):
+        [detail] = error.errors()
+        if detail["type"] == YEAR_ERROR:
+            msg = f"{value!r}: {detail['msg']}"
+        elif _only_lacks_offset(value):
             msg = f"{value!r} has no offset; add one, such as +01:00 or Z"
         raise typer.BadParameter(msg) from error
 

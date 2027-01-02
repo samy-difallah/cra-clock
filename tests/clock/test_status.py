@@ -216,6 +216,24 @@ def test_the_latest_unretracted_facts_win(make_folder):
     assert Flag.DECISION_MISSING not in status.flags
 
 
+@pytest.mark.parametrize(
+    ("offset", "expected"),
+    [
+        (-SECOND, Decision.REPORTED),
+        (0 * SECOND, Decision.NOT_REPORTED),
+        (SECOND, Decision.NOT_REPORTED),
+    ],
+)
+def test_the_most_recent_decision_wins(make_folder, offset, expected):
+    """An older decision recorded afterwards changes nothing."""
+    at = datetime.fromisoformat(REPORTED["at"]) + offset
+    recorded_last = {**NOT_REPORTED, "at": at.isoformat()}
+    status = compute_status(
+        make_folder("vulnerability", REPORTED, recorded_last), NOW
+    )
+    assert status.decision is expected
+
+
 @pytest.mark.parametrize("reverse", [False, True])
 @pytest.mark.parametrize(
     ("kind", "before", "event"),

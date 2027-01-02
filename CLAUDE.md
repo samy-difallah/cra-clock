@@ -21,7 +21,7 @@ The design (data contract, SRP field reference, deadline rules, roadmap) is the 
 - No `requirements*.txt` — `pyproject.toml` is the single source of truth for dependencies. Never add a parallel requirements file.
 - Setup: `python3 -m venv .venv && . .venv/bin/activate`
 - Install: `pip install -e ".[dev]"` (aggregates `test` + `lint` + `release` groups; use `.[test]`, `.[lint]` or `.[release]` alone for a narrower install).
-- Runtime stack: Pydantic v2 (single source of truth for the data contract), PyYAML (case files, safe loader only), Typer (CLI), Rich (tables). Test stack: pytest, pytest-cov.
+- Runtime stack: Pydantic v2 (single source of truth for the data contract), PyYAML (case files, safe loader only), Typer (CLI), Rich (tables), tzdata (time zones where the system has none). Test stack: pytest, pytest-cov.
 - Add a dependency only when the feature that needs it is implemented (httpx and platformdirs arrive with the v0.2 exploitation check), in the same commit.
 
 ## Layout
@@ -52,7 +52,7 @@ Config lives in `pyproject.toml`. Rules are never disabled to make code pass; th
 
 - Every `datetime` is timezone-aware (ruff `DTZ` enforces it) and stored in UTC. A naive timestamp in input is rejected, never assumed to be UTC.
 - Library functions never read the clock: anything that depends on the current time takes `now: datetime` as a parameter. Only the CLI calls `datetime.now(UTC)`. Tests pass fixed times; no time-freezing library is needed.
-- Deadlines follow §4 of the design: exact elapsed durations from the trigger, calendar months clamped to the month's last day, no rounding or weekend extension. Uncertainty never extends a deadline.
+- Deadlines follow §4 of the design: exact elapsed durations from the trigger, calendar months clamped to the month's last day and read in the EU local time that gives the earliest deadline, no rounding or weekend extension. Uncertainty never extends a deadline.
 - A deadline whose trigger is not recorded is `waiting`, never computed from an assumed date.
 - Test every deadline and every state boundary at its edges: one second before, exactly at, and one second after. Calendar months are tested on 31 January, 29 February and the last day of a 30-day month.
 

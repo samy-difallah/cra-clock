@@ -193,13 +193,13 @@ Mapping rules:
 | `early_warning.24h` | early warning | both | `aware_at` | trigger + `EARLY_WARNING_PERIOD` (24 hours) |
 | `notification.72h` | notification | both | `aware_at` | trigger + `NOTIFICATION_PERIOD` (72 hours) |
 | `final_report.vulnerability.14d` | final report | vulnerability | `fix_available` event | trigger + `FINAL_REPORT_VULNERABILITY_PERIOD` (14 days) |
-| `final_report.incident.1m` | final report | incident | `filed` notification event | trigger + `FINAL_REPORT_INCIDENT_MONTHS` (1 calendar month) |
+| `final_report.incident.1m` | final report | incident | `filed` notification event | trigger + `FINAL_REPORT_INCIDENT_MONTHS` (1 calendar month), at the earliest over UTC and `EU_TIME_ZONES` |
 
 Changing any of these constants is a breaking change of the clock and is called out in the changelog.
 
 ### Principles
 
-- **Earliest reading.** Periods are exact elapsed durations from the trigger instant. A calendar month ends at the same time of day on the same date of the next month, or on its last day when that date does not exist (31 January → 28 or 29 February). The general EU rules on periods (Regulation (EEC, Euratom) No 1182/71: periods starting at the next whole hour or day, extension past a weekend or public holiday) are not applied: they can only make a deadline later. **Provisional**: a later option may show both readings, never the later one alone.
+- **Earliest reading.** Periods are exact elapsed durations from the trigger instant. A calendar month ends at the same time of day on the same date of the next month, or on its last day when that date does not exist (31 January → 28 or 29 February). Its date and time of day depend on the local time it is read in, which a case does not record: cra-clock reads the month in UTC and in every legal time of the EU, outermost regions included, and keeps the earliest end. A notification filed on 10 March 2027 at 14:00 in Paris is due on 10 April at 14:00 there, not 15:00, although summer time started in between; near the end of a month, the deadline can be one to three days earlier than in UTC. The general EU rules on periods (Regulation (EEC, Euratom) No 1182/71: periods starting at the next whole hour or day, extension past a weekend or public holiday) are not applied: they can only make a deadline later. **Provisional**: a later option may show both readings, never the later one alone.
 - **Facts, not assumptions.** A deadline whose trigger is not recorded is `waiting`: no `due_at` is computed from an expected fix date or an expected filing.
 - **Independence.** A late early warning does not move the notification deadline; only the triggers of the table do.
 - **Decision.** A `not_reported` decision turns every unfiled deadline into `not_required`; a deadline already filed keeps its state. Without a recorded decision, the clock keeps running.
@@ -304,4 +304,6 @@ Regulatory facts in this document come from these sources; check them again befo
 - List of CSIRTs designated as coordinators, ENISA (source of the CSIRT table): https://www.enisa.europa.eu/topics/product-security/vulnerability-services/eu-incident-response-and-cyber-crisis-management/single-reporting-platform-srp/list-of-csirts-designated-as-coordinators
 - CSIRTs Network, member list (source of the CSIRT names only): https://csirtsnetwork.eu/ (data: https://csirtsnetwork.eu/csirt-minisite/@teams)
 - The EU CSIRTs Network, CERT-FR (cross-check only): https://cert.cyber.gouv.fr/csirt/csirts-network-en
+- EU summer time and standard time zones, European Commission: https://transport.ec.europa.eu/transport-themes/summertime_en
+- Outermost regions of the EU, where EU law applies: https://eur-lex.europa.eu/EN/legal-content/glossary/outermost-regions.html
 - Regulation (EEC, Euratom) No 1182/71 on periods, dates and time limits: https://eur-lex.europa.eu/eli/reg/1971/1182/oj/eng

@@ -132,9 +132,9 @@ def _refuse(
     """
     case = folder.path.name
     # A problem without a field breaks a rule of the timeline; its message
-    # names reports and events only, never a value given by the user.
+    # never holds a value given by the user.
     problems = [
-        replace(p, message=f"{case}: {p.message.replace('_', '-')}")
+        replace(p, message=f"{case}: {_as_typed(p.message)}")
         if p.field is None
         else p
         for p in in_options(error).problems
@@ -156,6 +156,20 @@ def _refuse(
         retract = command_line(ctx, "record", case, "retract", str(wrong.seq))
         hint = f"if #{wrong.seq} is wrong, first: {retract}"
     fail(CaseError(problems), hint)
+
+
+def _as_typed(message: str) -> str:
+    """Name reports and events as on the command line.
+
+    Args:
+        message: A message in the terms of the contract.
+
+    Returns:
+        The message, with ``aware_at`` kept: it is a ``case.yaml`` field.
+    """
+    for name in (*Report, EventType.FIX_AVAILABLE):
+        message = message.replace(name, name.replace("_", "-"))
+    return message
 
 
 def _what(event: Event) -> str:

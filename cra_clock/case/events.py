@@ -55,17 +55,24 @@ def _not_retracted(
 def latest(
     events: list[Event], match: Callable[[Event], bool]
 ) -> Event | None:
-    """Find the decision that wins: the latest one not retracted.
+    """Find the decision that wins: the most recent not retracted.
+
+    Facts may be recorded afterwards, so the date of the decision counts,
+    not its place in the timeline (§3 of the design).
 
     Args:
         events: The timeline.
         match: Whether an event records the fact looked for.
 
     Returns:
-        That event, or ``None`` when the fact is not recorded.
+        The event with the latest ``at``, the last recorded of those with
+        the same one, or ``None`` when the fact is not recorded.
     """
-    found = _not_retracted(events, match)
-    return found[-1] if found else None
+    return max(
+        _not_retracted(events, match),
+        key=lambda e: (e.at, e.seq),
+        default=None,
+    )
 
 
 def earliest(

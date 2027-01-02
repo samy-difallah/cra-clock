@@ -47,7 +47,7 @@ def test_the_fields_set_by_open_are_enough(case_data):
 @pytest.mark.parametrize(
     "field", ["schema_version", "id", "kind", "title", "aware_at"]
 )
-@pytest.mark.parametrize("empty", [None, ""])
+@pytest.mark.parametrize("empty", [None, "", "  "])
 def test_the_fields_set_by_open_are_required(case_data, field, empty):
     """Absent or empty, a field ``open`` sets is an error."""
     case_data[field] = empty

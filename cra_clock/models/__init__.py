@@ -31,6 +31,7 @@ from cra_clock.models.common import (
     Kind,
     Report,
     Timestamp,
+    is_empty,
 )
 from cra_clock.models.drafts import (
     DraftField,
@@ -104,4 +105,5 @@ __all__ = [
     "SuspectedMalicious",
     "Timestamp",
     "Trigger",
+    "is_empty",
 ]

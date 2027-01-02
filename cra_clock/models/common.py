@@ -166,6 +166,18 @@ class Decision(StrEnum):
     NOT_REPORTED = "not_reported"
 
 
+def is_empty(value: object) -> bool:
+    """Tell whether a value counts as not provided.
+
+    Args:
+        value: The raw input.
+
+    Returns:
+        True for ``None`` and for text that is empty or only spaces.
+    """
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
 class ContractModel(BaseModel):
     """Base of every model: unknown fields rejected, absent never null.
 
@@ -190,10 +202,10 @@ class ContractModel(BaseModel):
             data: The raw input.
 
         Returns:
-            The input without its ``None`` and empty-string values.
+            The input without its ``None`` and blank values.
         """
         if isinstance(data, dict):
-            return {k: v for k, v in data.items() if v is not None and v != ""}
+            return {k: v for k, v in data.items() if not is_empty(v)}
         return data
 
     @model_serializer(mode="wrap")

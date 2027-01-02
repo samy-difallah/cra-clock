@@ -152,6 +152,14 @@ def test_v22_is_absent_until_a_fix_is_recorded(make_folder, bare, now):
     assert "v22" in draft.missing
 
 
+def test_text_made_of_spaces_is_still_missing(make_folder, bare, now):
+    """A summary of spaces does not complete an early warning."""
+    folder = make_folder(bare("incident") | {"summary": "  "})
+    draft = build_draft(folder, Report.EARLY_WARNING, now)
+    assert draft.fields[2].value is None
+    assert "3" in draft.missing
+
+
 def test_copied_and_if_available_fields_are_never_missing(
     make_folder, bare, now
 ):

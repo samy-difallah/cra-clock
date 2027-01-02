@@ -85,9 +85,9 @@ def test_timestamp_is_written_in_utc_with_z():
     assert timestamp.dump_json(parsed) == b'"2026-11-23T13:05:00Z"'
 
 
-@pytest.mark.parametrize("empty", [None, ""])
+@pytest.mark.parametrize("empty", [None, "", "  ", "\n\t\N{NO-BREAK SPACE}"])
 def test_an_empty_value_is_a_missing_value(empty):
-    """A blank YAML value or an empty string means not provided."""
+    """A blank YAML value, no text or only spaces means not provided."""
     source = Source.model_validate({"type": "manual", "reference": empty})
     assert source.reference is None
 

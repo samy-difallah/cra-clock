@@ -42,6 +42,24 @@ class _EventBase(ContractModel):
     recorded_at: Timestamp
     by: StrictStr | Absent = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_empty_values(cls, data: object) -> object:
+        """Keep text made only of spaces, which ``record_event`` refuses.
+
+        A timeline written before 0.1.5 may hold such a rationale: it is
+        never edited, so it must stay readable.
+
+        Args:
+            data: The raw input.
+
+        Returns:
+            The input without its ``None`` and empty-string values.
+        """
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if v is not None and v != ""}
+        return data
+
     @model_validator(mode="after")
     def _not_recorded_before_it_happened(self) -> Self:
         """Reject a fact dated after the moment it was recorded.

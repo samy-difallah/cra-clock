@@ -40,6 +40,7 @@ from cra_clock.models import (
     ProductType,
     SourceType,
     SuspectedMalicious,
+    is_empty,
 )
 
 CASE_FILE = "case.yaml"
@@ -195,7 +196,9 @@ def record_event(
         raise CaseError(
             [Problem(None, "set by cra-clock", field=key) for key in reserved]
         )
-    data = {**event, "seq": seq, "recorded_at": now}
+    # Here and not in the model, which also reads the older timelines.
+    given = {k: v for k, v in event.items() if not is_empty(v)}
+    data = {**given, "seq": seq, "recorded_at": now}
     try:
         new = EVENT_ADAPTER.validate_python(data)
     except ValidationError as error:

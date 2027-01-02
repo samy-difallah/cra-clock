@@ -316,6 +316,18 @@ def test_a_value_yaml_cannot_convert_is_reported(
     assert problem[3].startswith(message)
 
 
+def test_an_occurrence_after_aware_at_is_reported_on_its_line(vulnerability):
+    """Neither ``validate`` nor ``draft`` accepts the case."""
+    file = vulnerability.path / CASE_FILE
+    given = file.read_text()
+    file.write_text(f"{given}occurred_at: 9000-01-01T00:00:00Z\n")
+    with pytest.raises(CaseError) as error:
+        load_case(vulnerability.path)
+    line = len(given.splitlines()) + 1
+    message = "must not be after aware_at"
+    assert _problems(error) == [("case.yaml", line, "occurred_at", message)]
+
+
 def test_every_value_yaml_cannot_convert_is_reported_at_once(vulnerability):
     """With duplicate keys; a key that is a list does not get in the way."""
     (vulnerability.path / CASE_FILE).write_text(

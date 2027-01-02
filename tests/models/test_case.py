@@ -58,6 +58,23 @@ def test_the_fields_set_by_open_are_required(case_data, field, empty):
         Case.model_validate(case_data)
 
 
+@pytest.mark.parametrize(
+    "occurred_at", ["2026-11-23T13:04:59Z", "2026-11-23T14:05:00+01:00"]
+)
+def test_the_facts_may_occur_up_to_aware_at(case_data, occurred_at):
+    """One second before ``aware_at``, or at the same instant."""
+    Case.model_validate(case_data | {"occurred_at": occurred_at})
+
+
+@pytest.mark.parametrize("kind", ["vulnerability", "incident"])
+def test_the_facts_never_occur_after_aware_at(case_data, kind):
+    """One second after is an error, whatever the order of the fields."""
+    late = {"kind": kind, "occurred_at": "2026-11-23T13:05:01Z"}
+    for data in (case_data | late, late | case_data | {"kind": kind}):
+        with pytest.raises(ValidationError, match="not be after aware_at"):
+            Case.model_validate(data)
+
+
 @pytest.mark.parametrize("version", ["0.1.0", "0.2.0", "0.1.7"])
 def test_schema_version_accepts_the_same_major(case_data, version):
     """Any version with cra-clock's major version is accepted."""

@@ -41,7 +41,7 @@ A wrong event is never edited: retract it by its number, then record the right o
 cra-clock record 2026-0001 retract 4
 ```
 
-A fix, and the filing of each report, are recorded once: `record` refuses a second one until the first is retracted, so that a repeat never moves a deadline. Impossible dates are refused too: `open` takes no `--aware-at` in the future, and `record` no filing dated before `aware_at`, before the report it follows or after a later report already filed.
+A fix, and the filing of each report, are recorded once: `record` refuses a second one until the first is retracted, so that a repeat never moves a deadline. Impossible dates are refused too: `open` takes no `--aware-at` in the future, and `record` no filing dated before `aware_at`, before the report it follows or after a later report already filed. In `case.yaml`, an `occurred_at` after `aware_at` is an error.
 
 See every deadline of every case, overdue cases first, or one case as JSON:
 

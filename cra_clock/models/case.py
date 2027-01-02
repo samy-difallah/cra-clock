@@ -1,6 +1,7 @@
 """The case file, ``case.yaml``: the case as people describe it."""
 
 import re
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Self
 
@@ -9,6 +10,8 @@ from pydantic import (
     Field,
     StrictBool,
     StrictStr,
+    ValidationInfo,
+    field_validator,
     model_validator,
 )
 
@@ -267,6 +270,30 @@ class Case(ContractModel):
         list[VulnerabilityId], AfterValidator(_sorted_unique)
     ] = Field(default_factory=list)
     details: Details = Field(default_factory=Details)
+
+    @field_validator("occurred_at")
+    @classmethod
+    def _occurred_before_aware(
+        cls, value: datetime, info: ValidationInfo
+    ) -> datetime:
+        """Reject facts dated after the manufacturer became aware of them.
+
+        Args:
+            value: When the facts occurred.
+            info: The fields validated before it, ``aware_at`` included
+                unless it is itself an error.
+
+        Returns:
+            ``value``, unchanged.
+
+        Raises:
+            ValueError: When ``value`` is after ``aware_at``.
+        """
+        aware_at = info.data.get("aware_at")
+        if aware_at is not None and value > aware_at:
+            msg = "must not be after aware_at"
+            raise ValueError(msg)
+        return value
 
     @model_validator(mode="after")
     def _fields_match_kind(self) -> Self:

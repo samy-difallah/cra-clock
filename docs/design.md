@@ -28,7 +28,7 @@ General rules:
 
 - Every top-level document carries `schema_version` (semver, starting `0.1.0`); its major version must match cra-clock's.
 - Input is strict: a case file is evidence, so an unknown field, a wrong type or a value over its SRP limit is an error, never ignored or truncated.
-- **Absent field = not provided yet.** There is no `null` in the contract: an empty value (a blank YAML value or an empty string) is a missing value.
+- **Absent field = not provided yet.** There is no `null` in the contract: an empty value (a blank YAML value, an empty string or text made only of spaces) is a missing value.
 - Timestamps: RFC 3339, timezone required, stored and output in UTC. A naive timestamp is rejected, and so is a date that does not exist or a year outside 1000–9998 in UTC (case IDs take four digits, and every deadline must stay computable). Vulnerability IDs: uppercase. Member States: ISO 3166-1 alpha-2 codes (`GR` for Greece, not the EU's `EL`).
 - YAML is read with a safe loader only. It reads an unquoted `yes` or `no` as a boolean and `1.0` as a number: a text or a choice written so is an error, never converted, and its message says how to write it. Events are appended one complete line per write, flushed and synced; every other file is written to a temporary file in the same directory, then renamed. New files get the permissions the umask gives, and a replaced file is never made more open than it was. A last line that does not parse or does not end with a newline (interrupted write) is an error reported by `validate`, never silently dropped, and nothing is appended after it.
 
@@ -99,6 +99,7 @@ Rules:
 - A `retracted` event cancels one earlier event that is neither `opened` nor `retracted` and is not already retracted. A retraction is final: to undo it, append the correct event again.
 - The latest `decision` that is not retracted wins: a decision may change.
 - `fix_available`, and `filed` for each report, are recorded once: a repeated one is rejected until the earlier one is retracted. This is checked when the event is appended, not on load, so a file written before 0.1.4 that repeats such a fact stays valid; the event with the earliest `at` that is not retracted then wins, so a repeat never extends a deadline (§4).
+- A rationale made only of spaces is a missing one. This is checked when the event is appended, not on load, so a file written before 0.1.5 stays valid.
 - `fix_available` is accepted only on `vulnerability` cases.
 - Filing follows the SRP's order: `filed` for the notification requires a filed early warning, and for the final report a filed notification. A `filed` event out of order is rejected; the order is checked when the `filed` event is appended, not again after a later retraction.
 - A `filed` event dated before `aware_at`, before the filing of the report it follows, or after the filing of a later report (possible when a retracted filing is recorded again), is rejected: such a date could extend a deadline. This is checked when the event is appended, not on load, so a file written before 0.1.5 stays valid. A `fix_available` event may be dated before `aware_at`: exploitation is sometimes found after the fix.

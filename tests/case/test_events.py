@@ -250,6 +250,23 @@ def test_a_timeline_with_a_filing_before_awareness_still_loads(incident, now):
     record_event(folder, {"type": "retracted", "retracts": 2, "at": now}, now)
 
 
+def test_a_rationale_of_spaces_is_refused(incident, now):
+    """It gives no reason, so it is a missing one."""
+    decision = {"type": "decision", "reported": True, "at": now}
+    _rejected(incident, decision | {"rationale": "  "}, now, "rationale")
+
+
+def test_a_timeline_with_a_rationale_of_spaces_still_loads(incident, now):
+    """Files written before 0.1.5 stay valid and can be repaired."""
+    decision = {"type": "decision", "reported": True, "at": now}
+    record_event(incident, decision | {"rationale": "Triage."}, now)
+    file = incident.path / EVENTS_FILE
+    file.write_text(file.read_text().replace("Triage.", "  "))
+    folder = load_case(incident.path)
+    assert folder.events[1].rationale == "  "
+    record_event(folder, {"type": "retracted", "retracts": 2, "at": now}, now)
+
+
 def test_a_decision_may_change(incident, now):
     """A second decision needs no retraction."""
     decision = {"type": "decision", "rationale": "Triage.", "at": now}

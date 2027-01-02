@@ -2,6 +2,7 @@
 
 import json
 import re
+import shutil
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -134,7 +135,8 @@ def open_case(
         CaseError: When the values break the contract or ``aware_at`` is
             after ``now`` (nothing is then written), or when the year has
             no free case ID left.
-        OSError: When the folder or a file cannot be written.
+        OSError: When the folder or a file cannot be written; no case
+            folder is then left.
     """
     data: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
@@ -162,9 +164,17 @@ def open_case(
         msg = f"{rfc3339(aware)} is in the future"
         raise CaseError([Problem(None, msg, field="aware_at")])
     path = _claim_case_folder(root, aware.year)
-    case = Case.model_validate(data | {"id": path.name})
-    write_atomic(path / CASE_FILE, _case_template(case))
-    append_line(path / EVENTS_FILE, EVENT_ADAPTER.dump_json(opened).decode())
+    try:
+        case = Case.model_validate(data | {"id": path.name})
+        write_atomic(path / CASE_FILE, _case_template(case))
+        append_line(
+            path / EVENTS_FILE, EVENT_ADAPTER.dump_json(opened).decode()
+        )
+    except BaseException:
+        # Half a case is an error in every later status; the ID was never
+        # given out. A failed cleanup must not hide the first error.
+        shutil.rmtree(path, ignore_errors=True)
+        raise
     return CaseFolder(path, case, [opened])
 
 

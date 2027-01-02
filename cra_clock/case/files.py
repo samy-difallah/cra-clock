@@ -1,7 +1,8 @@
 """Writes that never leave a half-written file behind."""
 
 import os
-import tempfile
+import secrets
+import stat
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -29,7 +30,8 @@ def write_atomic(path: Path, text: str) -> None:
     """Write a file through a temporary file in the same directory.
 
     The rename is atomic, so readers see the old file or the new one,
-    never a partial write.
+    never a partial write. A new file gets the permissions the umask
+    gives; a replaced one is never made more open than it was.
 
     Args:
         path: The file to write.
@@ -38,18 +40,19 @@ def write_atomic(path: Path, text: str) -> None:
     Raises:
         OSError: When it cannot be written; the old file is then kept.
     """
+    temporary = path.with_name(f".{path.name}.{secrets.token_hex(8)}.tmp")
     with _naming(path):
-        fd, temporary = tempfile.mkstemp(
-            dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
-        )
+        mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o666
+        # Not mkstemp: it always creates 0600, whatever the umask.
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
                 file.write(text)
                 file.flush()
                 os.fsync(file.fileno())
-            Path(temporary).replace(path)
+            temporary.replace(path)
         except BaseException:
-            Path(temporary).unlink(missing_ok=True)
+            temporary.unlink(missing_ok=True)
             raise
 
 

@@ -134,10 +134,11 @@ def test_status_table_shows_each_offset_when_they_differ(invoke):
     """Daylight saving time ends between the deadlines of one case."""
     path = invoke.root / "2026-0001" / "case.yaml"
     text = path.read_text(encoding="utf-8")
-    assert text.count("aware_at: '2026-11-23") == 1
+    # Both move: occurred_at cannot be after aware_at.
+    for field in ("aware_at", "occurred_at"):
+        assert f"\n{field}: '2026-11-" in text
     path.write_text(
-        text.replace("aware_at: '2026-11-23", "aware_at: '2026-10-23"),
-        encoding="utf-8",
+        text.replace("_at: '2026-11-", "_at: '2026-10-"), encoding="utf-8"
     )
     output = _plain(invoke("status", "2026-0001").stdout)
     assert "local +" not in output

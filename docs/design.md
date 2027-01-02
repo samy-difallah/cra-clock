@@ -57,7 +57,7 @@ Case ID: `<year>-<seq>`, where `year` is the UTC year of `aware_at` and `seq` th
 | `title` | str ≤ 255 | 2 | |
 | `summary` | str ≤ 4000 | 3 | |
 | `aware_at` | datetime | v26 / i37 | required; starts the 24- and 72-hour clocks; `open` refuses a time in the future, which would delay them |
-| `occurred_at` | datetime | v26a / i38 | optional |
+| `occurred_at` | datetime | v26a / i38 | optional; never after `aware_at`: nobody is aware of facts that have not happened yet |
 | `source` | Source | | how the case came in |
 | `manufacturer` | Manufacturer | 4 | |
 | `member_states` | list[str] | 5 | Member States where the product is made available; sorted, deduplicated |

@@ -169,7 +169,7 @@ def test_a_filing_dated_too_early_says_what_to_correct(invoke, case_id):
     assert result.exit_code == EXIT_PROBLEMS
     assert result.stdout == ""
     assert result.stderr == (
-        f"Error: {case_id}: early-warning cannot be filed before aware-at,"
+        f"Error: {case_id}: early-warning cannot be filed before aware_at,"
         " 2026-11-23T13:05:00Z\n"
         "       if aware_at is wrong, correct it in"
         f" {invoke.root / case_id / CASE_FILE}\n"

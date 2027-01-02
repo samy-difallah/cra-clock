@@ -3,7 +3,8 @@
 import calendar
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from cra_clock.models import Kind, Report, RuleId, Trigger
 
@@ -19,11 +20,29 @@ DUE_SOON = timedelta(hours=6)
 
 MONTHS_PER_YEAR = 12
 
+# One zone per legal time of the EU, outermost regions included, as EU
+# law applies there; the other zones of the EU keep one of these times.
+# https://transport.ec.europa.eu/transport-themes/summertime_en
+# https://eur-lex.europa.eu/EN/legal-content/glossary/outermost-regions.html
+EU_TIME_ZONES = tuple(
+    ZoneInfo(name)
+    for name in (
+        "America/Martinique",
+        "America/Cayenne",
+        "Atlantic/Azores",
+        "Europe/Lisbon",
+        "Europe/Paris",
+        "Europe/Helsinki",
+        "Indian/Mayotte",
+        "Indian/Reunion",
+    )
+)
+
 
 def add_months(start: datetime, months: int) -> datetime:
     """Add calendar months, clamped to the last day of a shorter month.
 
-    Dates are those of ``start``'s zone, UTC for every stored timestamp.
+    Dates and times of day are those of ``start``'s zone.
 
     Args:
         start: The trigger instant.
@@ -38,6 +57,28 @@ def add_months(start: datetime, months: int) -> datetime:
     month = index % MONTHS_PER_YEAR + 1
     day = min(start.day, calendar.monthrange(year, month)[1])
     return start.replace(year=year, month=month, day=day)
+
+
+def _incident_final_report_due(filed_at: datetime) -> datetime:
+    """Compute the end of the incident's month, in its earliest reading.
+
+    The month depends on the local time it is read in: its date, and a
+    clock change before it ends. The case does not record which local
+    time applies, and uncertainty never extends a deadline.
+
+    Args:
+        filed_at: When the notification was filed.
+
+    Returns:
+        The earliest end of the month over UTC and the EU's legal times,
+        in UTC.
+    """
+    return min(
+        add_months(
+            filed_at.astimezone(zone), FINAL_REPORT_INCIDENT_MONTHS
+        ).astimezone(UTC)
+        for zone in (UTC, *EU_TIME_ZONES)
+    )
 
 
 @dataclass(frozen=True)
@@ -82,7 +123,7 @@ RULES: dict[Kind, tuple[Rule, ...]] = {
             RuleId.FINAL_REPORT_INCIDENT_1M,
             Report.FINAL_REPORT,
             Trigger.NOTIFICATION_FILED,
-            lambda at: add_months(at, FINAL_REPORT_INCIDENT_MONTHS),
+            _incident_final_report_due,
         ),
     ),
 }

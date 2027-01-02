@@ -38,7 +38,7 @@ FINAL_REPORT_DETAILS = {
 
 # Each rule, the events recording its trigger, and its due time; the
 # incident's month ends on 28 February from a notification filed on 31
-# January.
+# January, and an hour earlier in UTC when summer time starts within it.
 RULES = [
     ("vulnerability", (), 0, datetime(2026, 11, 24, 13, 5, tzinfo=UTC)),
     ("incident", (), 1, datetime(2026, 11, 26, 13, 5, tzinfo=UTC)),
@@ -48,6 +48,12 @@ RULES = [
         (EARLY_WARNING, NOTIFICATION),
         2,
         datetime(2027, 2, 28, 10, 0, tzinfo=UTC),
+    ),
+    (
+        "incident",
+        (EARLY_WARNING, {**NOTIFICATION, "at": "2027-03-10T14:00:00+01:00"}),
+        2,
+        datetime(2027, 4, 10, 12, 0, tzinfo=UTC),
     ),
 ]
 REPORTS = ("early_warning", "notification", "final_report")

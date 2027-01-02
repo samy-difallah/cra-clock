@@ -66,7 +66,7 @@ Group commits by unit of meaning, not by file: neither one giant commit nor one 
 - Deadline periods, SRP limits, rule IDs, state and flag names are named constants, never inline literals.
 - Output is deterministic: stable sort orders, RFC 3339 UTC timestamps, uppercase vulnerability IDs.
 - Every `datetime` is timezone-aware and stored in UTC; a naive timestamp in input is rejected. Library code never reads the clock: it takes `now` as a parameter; only the CLI calls `datetime.now(UTC)`.
-- Deadlines follow the design document: exact elapsed durations from the trigger, calendar months clamped to the month's last day, no rounding or weekend extension. Uncertainty never extends a deadline.
+- Deadlines follow the design document: exact elapsed durations from the trigger, calendar months clamped to the month's last day and read in the EU local time that gives the earliest deadline, no rounding or weekend extension. Uncertainty never extends a deadline.
 - Case files are validated strictly and read with `yaml.safe_load` only. Commands never rewrite `case.yaml`, and `events.jsonl` is only ever appended to.
 
 ## Code style

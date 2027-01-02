@@ -103,9 +103,9 @@ Deadlines are computed from the recorded facts only:
 | Early warning | `aware_at` | 24 hours later |
 | Notification | `aware_at` | 72 hours later |
 | Final report, vulnerability | `fix-available` event | 14 days later |
-| Final report, incident | filed notification | One calendar month later |
+| Final report, incident | filed notification | One calendar month later, in the earliest EU local time |
 
-Periods are exact durations, never extended past a weekend or holiday. A deadline whose trigger is not recorded is `waiting`; a `--not-reported` decision turns every unfiled deadline into `not_required`. When a case has several decisions, the one with the most recent `--at` counts, not the last one recorded.
+Periods are exact durations, never extended past a weekend or holiday. The end of a calendar month depends on the local time it is read in: cra-clock reads it in UTC and in every legal time of the EU, and keeps the earliest. The deadline is then often an hour earlier when summer time starts within the month, and can be one to three days earlier when the notification is filed near the end of a month. A deadline whose trigger is not recorded is `waiting`; a `--not-reported` decision turns every unfiled deadline into `not_required`. When a case has several decisions, the one with the most recent `--at` counts, not the last one recorded.
 
 `status` also flags what a case still lacks: a decision, the fix date, required fields of the next report to file, or a report filed late. Its table marks the next deadline with `▶` and shows times to the minute, in UTC then in local time; the JSON holds the exact times and the rule IDs.
 

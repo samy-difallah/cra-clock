@@ -233,7 +233,7 @@ Cases with an `overdue` deadline first, then by the `due_at` of their `next` dea
 - CSIRT lookup (§6).
 - Output: Rich tables and JSON documents (Status, Report draft).
 - CLI (names may be refined during planning; conventions in §9):
-  - `cra-clock open --kind vulnerability|incident --title TEXT --aware-at TIME [--vulnerability ID]...`: creates the case folder with a commented `case.yaml` template holding the given values, records the `opened` event and prints the case ID, then on stderr what to do next. Everything else is written in `case.yaml` by hand.
+  - `cra-clock open --kind vulnerability|incident --title TEXT --aware-at TIME [--vulnerability ID]...`: creates the case folder with a commented `case.yaml` template holding the given values, records the `opened` event and prints the case ID, then on stderr what to do next. When a file cannot be written, the new folder is removed: a failed `open` leaves no half-made case. Everything else is written in `case.yaml` by hand.
   - `cra-clock record CASE decision --reported|--not-reported --rationale TEXT [--at TIME] [--by NAME]`, `record CASE fix-available [--at TIME]`, `record CASE filed early-warning|notification|final-report [--at TIME] [--reference ID]`, `record CASE retract SEQ`: appends one event and shows it on one line, with its `seq` and its time in UTC to the minute; `--at` defaults to now.
   - `cra-clock status [CASE] [--format table|json]`: one case, or every case under the root. A case that fails to load has its problems shown on stderr and the other cases are shown; `status` then exits `1`.
   - `cra-clock draft CASE early-warning|notification|final-report [--format table|json]`: writes the draft to `reports/` and shows it, missing fields first.

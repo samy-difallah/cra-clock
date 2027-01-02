@@ -1,5 +1,7 @@
 """Tests of opening and loading case folders."""
 
+import errno
+import os
 import shutil
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -158,6 +160,34 @@ def test_invalid_values_write_nothing(root, now, kwargs, field):
         _open(root, now, **kwargs)
     assert [p.field for p in error.value.problems] == [field]
     assert not root.exists()
+
+
+@pytest.mark.parametrize("failing", [CASE_FILE, EVENTS_FILE])
+@pytest.mark.parametrize(
+    "error", [OSError(errno.ENOSPC, "disk full"), KeyboardInterrupt()]
+)
+def test_an_open_that_fails_midway_leaves_no_folder(
+    root, now, monkeypatch, failing, error
+):
+    """Whichever file fails, other cases stay and the ID is free again."""
+    kept = _open(root, now)
+    synced = []
+
+    def fsync(fd):
+        """Fail on the file chosen, the case file being synced first."""
+        synced.append(fd)
+        if len(synced) == [CASE_FILE, EVENTS_FILE].index(failing) + 1:
+            raise error
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "fsync", fsync)
+        with pytest.raises(type(error)) as caught:
+            _open(root, now)
+    if isinstance(error, OSError):
+        assert caught.value.filename == str(root / "2026-0002" / failing)
+    assert list(root.iterdir()) == [kept.path]
+    assert load_case(kept.path) == kept
+    assert _open(root, now).path.name == "2026-0002"
 
 
 def test_load_case_reports_every_problem_with_file_line_and_field():
